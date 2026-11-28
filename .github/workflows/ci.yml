@@ -116,15 +116,23 @@ jobs:
         if: steps.base.outputs.sonar == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          # The PR expressions as environment variables, NOT interpolated into the run
+          # block: github.event.pull_request.head.ref is user-controlled (a PR author
+          # picks the branch name), so interpolating it would be script injection
+          # (SonarQube githubactions:S7630, BLOCKER — it failed PR #2's gate).
+          # As env vars the values are data, never shell code.
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
         run: |
           # Pull-request analysis needs the PR number / branch / base; on Dev runs the
           # array stays empty and the analysis is the plain branch analysis on Dev.
           pr_args=()
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             pr_args+=(
-              "-d:sonar.pullrequest.key=${{ github.event.pull_request.number }}"
-              "-d:sonar.pullrequest.branch=${{ github.event.pull_request.head.ref }}"
-              "-d:sonar.pullrequest.base=${{ github.event.pull_request.base.ref }}"
+              "-d:sonar.pullrequest.key=${PR_NUMBER}"
+              "-d:sonar.pullrequest.branch=${PR_BRANCH}"
+              "-d:sonar.pullrequest.base=${PR_BASE}"
             )
           fi
           dotnet sonarscanner begin \
@@ -445,16 +453,17 @@ jobs:
 
       - name: Create docs Pages project if missing
         if: needs.build.outputs.docs == 'true'
-        shell: bash
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          # `pages deploy` never creates the project; without this the first Dev run fails.
-          # The create fails when the project already exists — that is the normal case
-          # after the first run, so ignore it; the deploy step below is the real check.
-          npx --yes wrangler@4.20.0 pages project create zheaisnsaabn-docs --production-branch Dev \
-            || echo "::notice title=Docs Pages project::already exists (create skipped)"
+        # `pages deploy` never creates the project; without this the first Dev run fails.
+        # The create fails when the project already exists — that is the normal case after
+        # the first run, so the failure is expected and ignored; the deploy step below is
+        # the real check. Via the wrangler-action, not npx: SonarQube githubactions:S6505
+        # flags npx on-demand installs, and it failed PR #2's gate on this step.
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create zheaisnsaabn-docs --production-branch Dev
 
       - name: Deploy docs to Cloudflare Pages
         if: needs.build.outputs.docs == 'true'

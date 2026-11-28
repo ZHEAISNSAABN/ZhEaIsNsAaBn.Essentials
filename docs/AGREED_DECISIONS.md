@@ -69,8 +69,13 @@
 - **Docs Pages project is created by CI (2026-11-28):** the first Dev run failed on "Deploy docs to
   Cloudflare Pages" because `wrangler pages deploy` does NOT create a project
   ("The Pages project `zheaisnsaabn-docs` does not exist"). The deploy job now runs
-  `wrangler pages project create zheaisnsaabn-docs --production-branch Dev` first, ignoring the
-  already-exists failure on later runs.
+  `wrangler pages project create zheaisnsaabn-docs --production-branch Dev` first, via the
+  wrangler-action (not npx — SonarQube `githubactions:S6505` flags npx on-demand installs, and it
+  failed PR #2's gate), with the already-exists failure ignored on later runs.
+- **No `${{ }}` interpolation into `run:` blocks (2026-11-28, SonarQube `githubactions:S7630`):**
+  `github.event.pull_request.head.ref` is user-controlled (a PR author picks the branch name), so
+  interpolating it into a script is script injection — it failed PR #2's gate as a BLOCKER. Pass
+  PR values as environment variables instead; the shell then treats them as data, never code.
 - Documentation: `docs/` in this repo, like `ZhEaIsNsAaBn.Sql` (`docs/STYLE_GUIDE.md` + this file).
   The DocFX site is built, not planned: `docs/docfx/` generates the per-package API reference from
   the XML docs, themed with the UiKit Sunset theme, published to
