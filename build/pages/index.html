@@ -8,9 +8,10 @@
   <title>ZhEaIsNsAaBn.Essentials reports</title>
   <link rel="icon" href="https://hassanragai.dev/uikit/brand/logo/favicon.ico">
   <link rel="stylesheet" href="https://hassanragai.dev/uikit/themes/sunset.css">
-  <!-- Published by .github/workflows/ci.yml (deploy job) from full Dev runs to Cloudflare Pages (zheaisnsaabn-reports,
-       production branch Dev), served at https://hassanragai.dev/BuildReports/essentials/ by a Worker: every link here is
-       relative (no leading "/"). See .claude/BUILD_REPORTS.md.
+  <!-- Published by .github/workflows/ci.yml (deploy job) from Dev, UAT and Prod runs to Cloudflare Pages
+       (zheaisnsaabn-reports-essentials), served at https://hassanragai.dev/BuildReports/essentials/ by a Worker:
+       the bare URL is Prod, /dev/ /uat/ /prod/ are the branches, /prod/<version>/ is a Prod version.
+       Every link here is relative (no leading "/"). See .claude/BUILD_REPORTS.md.
        Branded 2026-11-25 to match hassanragai.dev: dark Sunset theme (amber #fbbf24 -> rose #fb7185).
        Theme and logo come from the ZhEaIsNsAaBn UiKit (https://hassanragai.dev/uikit/) — no inlined brand assets. -->
   <style>
@@ -26,6 +27,10 @@
     .rule { height: 3px; border: 0; border-radius: 2px; margin: 0 0 28px; background: linear-gradient(90deg, var(--amber), var(--orange), var(--rose), var(--rose-deep)); }
     h1 { font-size: 1.6rem; margin: 0 0 4px; }
     p { color: var(--muted); margin: 0 0 32px; }
+    nav.switcher { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; font-size: .9rem; }
+    nav.switcher a { color: var(--amber); text-decoration: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+    nav.switcher a:hover { border-color: var(--rose); }
+    nav.switcher span { color: var(--faint); align-self: center; }
     ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
     a.card { display: block; padding: 16px 20px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px;
              color: inherit; text-decoration: none; }
@@ -45,7 +50,14 @@
     </header>
     <hr class="rule">
     <h1>ZhEaIsNsAaBn.Essentials</h1>
-    <p>Test and coverage reports from the latest <code>Dev</code> run.</p>
+    <p>Test and coverage reports from the latest <code>{{BRANCH}}</code> run.</p>
+    <nav class="switcher">
+      <span>Branches:</span>
+      <a href="https://hassanragai.dev/BuildReports/essentials/dev/">Dev</a>
+      <a href="https://hassanragai.dev/BuildReports/essentials/uat/">UAT</a>
+      <a href="https://hassanragai.dev/BuildReports/essentials/prod/">Prod</a>
+      <a href="https://hassanragai.dev/BuildReports/">All versions</a>
+    </nav>
     <ul>
       <li><a class="card" href="coverage/"><strong>Coverage</strong><span>Line and branch coverage of the <code>src/</code> packages (ReportGenerator)</span></a></li>
       <li><a class="card" href="sonar/"><strong>SonarQube</strong><span>Quality gate, badges and measures of the analysed commit</span></a></li>

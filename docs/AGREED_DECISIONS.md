@@ -104,6 +104,49 @@
   across runs, per-test drill-down) needs history plumbing that is not worth it yet — revisit when more
   packages land here.
 
+## 8. Per-branch reports, SonarQube on UAT/Prod, per-package docs (2026-11-28, from Hassan)
+
+- **Bare BuildReports URL = Prod (2026-11-28):** `/BuildReports/essentials/` serves the Prod reports,
+  falling back to Dev until the first Prod run. Branches at `/dev/`, `/uat/`, `/prod/`; Prod versions
+  at `/prod/<version>/` (the package version, e.g. `0.9.0`, deployed as Pages branch `v0-9-0`).
+  The reports landing page (`build/pages/index.html`) carries a branch switcher (Dev/UAT/Prod +
+  "All versions" to the root index, which lists the versions); the tool-generated sub-pages
+  (coverage/sonar) stay link-free. The branch name is stamped into the page at build time.
+- **SonarQube on UAT and Prod too (2026-11-28):** the analysis runs on Dev, UAT and Prod pushes
+  (branch analysis per branch — UAT/Prod get their own branch in SonarQube on first analysis) and
+  on PRs to Dev (pull-request analysis, unchanged). The badges + summary on each branch's reports
+  page are pinned to that branch. The Prod page is only complete because of this — without it,
+  Prod would show coverage but no SonarQube card.
+- **Per-package docs (2026-11-28):** each package repo builds its own API docs + guide from its
+  own source and pushes them to its own docs Pages project — the same shape as BuildReports.
+  Essentials' site is LayerResponse only (`docs/docfx/`, Pages project
+  `zheaisnsaabn-docs-layerresponse`), served at `/Documentations/LayerResponse/`. The hub
+  (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`. No repo reads
+  another repo — there is no `GH_PAT` anywhere. The old full-docs site that lived in
+  `docs/docfx/` (landing + `ZhEaIsNsAaBn.LayerResponse/` guide folder) is replaced by the
+  package site: the guide is now the site root (`docs/docfx/index.md`), the API reference
+  stays at `api/ZhEaIsNsAaBn.LayerResponse/`, and the template is the fixed one from the
+  docs repo (local 64px ribbon + favicon, dark sidebar, readable code).
+- **Short package names in docs URLs (2026-11-28):** `/Documentations/LayerResponse/`, not
+  `/Documentations/ZhEaIsNsAaBn.LayerResponse/` — the `ZhEaIsNsAaBn.` prefix is constant noise;
+  the full package id still shows on the package's own pages and in NuGet. Only the docs path
+  changes, never the package id, namespace or code. Rule: strip the `ZhEaIsNsAaBn.` prefix,
+  keep the rest. The Worker matches the short name case-insensitively.
+- **Docs versions live on the package sites (2026-11-28):** the hub has no version snapshots.
+  A Prod run deploys the docs site to branch `v-layerresponse-0-9-0` and registers
+  `docs:pkg:layerresponse:prod:0.9.0` → `/Documentations/LayerResponse/prod/0.9.0/`.
+  The reports version branch is `v0-9-0` (no package name — the slug already says the repo).
+- **KV registers via wrangler-action, not npx (2026-11-28):** the old "Register project" step used
+  `npx --yes wrangler@4.20.0` for the KV write. SonarQube `githubactions:S6505` flags npx
+  on-demand installs (it failed PR #2's gate on the create-project step), so every KV write is
+  now a `wrangler-action` `kv key put` step. The branch registers run even when the build failed
+  (status `failed`); the version registers run only on a green Prod run.
+- **Environment `reports` must allow UAT + Prod (2026-11-28):** the Cloudflare token is an
+  environment secret on `reports`, and the deploy job now runs on Dev, UAT and Prod. The
+  environment's deployment branches must include all three, or the UAT/Prod deploys are blocked
+  by the environment protection. New repo variable: `CLOUDFLARE_KV_DOCS_ID` (the DOCS KV
+  namespace id, for the docs registers).
+
 ## 7. Build fix (2026-11-28)
 
 - The moved tests did not build: every test method name has underscores (the house Given_When_Then
