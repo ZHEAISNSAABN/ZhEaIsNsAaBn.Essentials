@@ -593,6 +593,9 @@ jobs:
       # Via the wrangler-action, not npx (S6505). The branch registers run even when the build
       # failed, so the index shows the real status; the version registers run only on a green
       # Prod run, so a failed release never becomes a version snapshot.
+      # --remote on EVERY kv key put: Wrangler 4 KV commands default to LOCAL storage — without
+      # it the entry is written to the runner's local KV, the step still exits 0, and the Worker
+      # never sees it (silent green run, empty registry — this exact bug, 2026-11-28).
       - name: Register reports branch
         if: ${{ !cancelled() }}
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
@@ -602,7 +605,7 @@ jobs:
           command: >-
             kv key put --namespace-id=${{ vars.REPORTS_KV_ID }}
             "project:${{ env.SLUG }}:${{ steps.facts.outputs.lower }}"
-            '{"name":"${{ env.PROJECT_NAME }}","slug":"${{ env.SLUG }}","origin":"${{ steps.facts.outputs.reports_origin }}","branch":"${{ steps.facts.outputs.branch }}","commit":"${{ github.sha }}","status":"${{ steps.facts.outputs.status }}","updatedAt":"${{ steps.facts.outputs.updated_at }}"}'
+            '{"name":"${{ env.PROJECT_NAME }}","slug":"${{ env.SLUG }}","origin":"${{ steps.facts.outputs.reports_origin }}","branch":"${{ steps.facts.outputs.branch }}","commit":"${{ github.sha }}","status":"${{ steps.facts.outputs.status }}","updatedAt":"${{ steps.facts.outputs.updated_at }}"}' --remote
 
       - name: Register reports version
         if: ${{ !cancelled() && needs.build.result == 'success' && github.ref_name == 'Prod' }}
@@ -613,7 +616,7 @@ jobs:
           command: >-
             kv key put --namespace-id=${{ vars.REPORTS_KV_ID }}
             "project:${{ env.SLUG }}:prod:${{ steps.facts.outputs.version }}"
-            '{"name":"${{ env.PROJECT_NAME }}","slug":"${{ env.SLUG }}","origin":"${{ steps.facts.outputs.reports_version_origin }}","branch":"Prod","commit":"${{ github.sha }}","status":"passed","updatedAt":"${{ steps.facts.outputs.updated_at }}"}'
+            '{"name":"${{ env.PROJECT_NAME }}","slug":"${{ env.SLUG }}","origin":"${{ steps.facts.outputs.reports_version_origin }}","branch":"Prod","commit":"${{ github.sha }}","status":"passed","updatedAt":"${{ steps.facts.outputs.updated_at }}"}' --remote
 
       # Legacy bare key, Dev only: the old Worker (before branches) reads project:<slug> as the
       # Dev entry. Kept until every repo is on branch keys; then it goes away.
@@ -626,7 +629,7 @@ jobs:
           command: >-
             kv key put --namespace-id=${{ vars.REPORTS_KV_ID }}
             "project:${{ env.SLUG }}"
-            '{"name":"${{ env.PROJECT_NAME }}","slug":"${{ env.SLUG }}","origin":"${{ steps.facts.outputs.reports_origin }}","branch":"Dev","commit":"${{ github.sha }}","status":"${{ steps.facts.outputs.status }}","updatedAt":"${{ steps.facts.outputs.updated_at }}"}'
+            '{"name":"${{ env.PROJECT_NAME }}","slug":"${{ env.SLUG }}","origin":"${{ steps.facts.outputs.reports_origin }}","branch":"Dev","commit":"${{ github.sha }}","status":"${{ steps.facts.outputs.status }}","updatedAt":"${{ steps.facts.outputs.updated_at }}"}' --remote
 
       - name: Register docs branch
         if: ${{ needs.build.outputs.docs == 'true' }}
@@ -637,7 +640,7 @@ jobs:
           command: >-
             kv key put --namespace-id=${{ vars.CLOUDFLARE_KV_DOCS_ID }}
             "docs:pkg:${{ env.DOCS_PKG }}:${{ steps.facts.outputs.lower }}"
-            '{"origin":"${{ steps.facts.outputs.docs_origin }}","branch":"${{ steps.facts.outputs.branch }}","commit":"${{ github.sha }}","status":"passed","updatedAt":"${{ steps.facts.outputs.updated_at }}","package":"${{ env.DOCS_PKG_NAME }}"}'
+            '{"origin":"${{ steps.facts.outputs.docs_origin }}","branch":"${{ steps.facts.outputs.branch }}","commit":"${{ github.sha }}","status":"passed","updatedAt":"${{ steps.facts.outputs.updated_at }}","package":"${{ env.DOCS_PKG_NAME }}"}' --remote
 
       - name: Register docs version
         if: ${{ needs.build.outputs.docs == 'true' && needs.build.result == 'success' && github.ref_name == 'Prod' }}
@@ -648,4 +651,4 @@ jobs:
           command: >-
             kv key put --namespace-id=${{ vars.CLOUDFLARE_KV_DOCS_ID }}
             "docs:pkg:${{ env.DOCS_PKG }}:prod:${{ steps.facts.outputs.version }}"
-            '{"origin":"${{ steps.facts.outputs.docs_version_origin }}","branch":"Prod","commit":"${{ github.sha }}","status":"passed","updatedAt":"${{ steps.facts.outputs.updated_at }}","package":"${{ env.DOCS_PKG_NAME }}"}'
+            '{"origin":"${{ steps.facts.outputs.docs_version_origin }}","branch":"Prod","commit":"${{ github.sha }}","status":"passed","updatedAt":"${{ steps.facts.outputs.updated_at }}","package":"${{ env.DOCS_PKG_NAME }}"}' --remote
