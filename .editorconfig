@@ -1,0 +1,132 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,xml,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+# ── Namespaces & usings ─────────────────────────────────────
+csharp_style_namespace_declarations = file_scoped:error
+csharp_using_directive_placement = outside_namespace:error
+dotnet_sort_system_directives_first = true
+
+# ── var everywhere ──────────────────────────────────────────
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+
+# ── Expression bodies (incl. constructors) ──────────────────
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_constructors = when_on_single_line:suggestion
+csharp_style_expression_bodied_operators = when_on_single_line:suggestion
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_expression_bodied_accessors = true:suggestion
+
+# ── No primary constructors ─────────────────────────────────
+csharp_style_prefer_primary_constructors = false:warning
+
+# ── Braces & modifiers ──────────────────────────────────────
+csharp_prefer_braces = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:error
+dotnet_style_readonly_field = true:warning
+
+# ── Spacing (VS) ────────────────────────────────────────────
+csharp_space_between_method_call_parameter_list_parentheses = true
+csharp_space_between_method_declaration_parameter_list_parentheses = true
+csharp_space_between_parentheses = control_flow_statements
+csharp_preserve_single_line_blocks = true
+csharp_preserve_single_line_statements = true
+
+# ── Spacing & alignment (ReSharper / Rider) ─────────────────
+resharper_space_within_parentheses = false            # no spaces in grouping ( a + b )
+resharper_space_within_typecast_parentheses = false   # (int)x
+resharper_space_within_method_call_parentheses = true
+resharper_space_within_method_parentheses = true
+resharper_space_within_if_parentheses = true
+resharper_space_within_while_parentheses = true
+resharper_space_within_for_parentheses = true
+resharper_space_within_foreach_parentheses = true
+resharper_space_within_catch_parentheses = true
+resharper_space_within_using_parentheses = true
+resharper_space_within_switch_parentheses = true
+resharper_space_within_lock_parentheses = true
+resharper_space_within_attribute_brackets = true
+resharper_space_within_type_parameter_angles = true
+resharper_space_within_type_argument_angles = false
+resharper_align_multiline_statement_conditions = true
+resharper_int_align_assignments = true
+resharper_int_align_fields = true
+resharper_int_align_properties = true
+resharper_int_align_variables = true
+resharper_int_align_invocations = true
+resharper_align_linq_query = true
+resharper_align_multiline_calls_chain = true
+resharper_wrap_chained_method_calls = chop_if_long
+resharper_place_simple_embedded_statement_on_same_line = true
+resharper_place_simple_blocks_on_single_line = true
+resharper_keep_blank_lines_in_code = 2
+resharper_max_formal_parameters_on_line = 3
+resharper_wrap_parameters_style = chop_if_long
+resharper_parentheses_redundancy_style = remove_if_not_clarifies_precedence
+
+# ── Naming: interfaces I* ───────────────────────────────────
+dotnet_naming_rule.interfaces.severity = error
+dotnet_naming_rule.interfaces.symbols = interface_symbols
+dotnet_naming_rule.interfaces.style = i_prefix
+dotnet_naming_symbols.interface_symbols.applicable_kinds = interface
+dotnet_naming_style.i_prefix.required_prefix = I
+dotnet_naming_style.i_prefix.capitalization = pascal_case
+
+# ── Naming: private fields (instance + static) _camelCase ──
+dotnet_naming_rule.private_fields.severity = error
+dotnet_naming_rule.private_fields.symbols = private_field_symbols
+dotnet_naming_rule.private_fields.style = underscore_camel
+dotnet_naming_symbols.private_field_symbols.applicable_kinds = field
+dotnet_naming_symbols.private_field_symbols.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# ── Naming: constants PascalCase (more specific than the field rule) ──
+dotnet_naming_rule.constants.severity = error
+dotnet_naming_rule.constants.symbols = const_symbols
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_symbols.const_symbols.applicable_kinds = field,local
+dotnet_naming_symbols.const_symbols.required_modifiers = const
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+# ── Naming: parameters & locals camelCase ───────────────────
+dotnet_naming_rule.parameters.severity = error
+dotnet_naming_rule.parameters.symbols = parameter_symbols
+dotnet_naming_rule.parameters.style = camel
+dotnet_naming_symbols.parameter_symbols.applicable_kinds = parameter,local
+dotnet_naming_style.camel.capitalization = camel_case
+
+# ── Naming: Async suffix ────────────────────────────────────
+dotnet_naming_rule.async_methods.severity = warning
+dotnet_naming_rule.async_methods.symbols = async_method_symbols
+dotnet_naming_rule.async_methods.style = async_suffix
+dotnet_naming_symbols.async_method_symbols.applicable_kinds = method
+dotnet_naming_symbols.async_method_symbols.required_modifiers = async
+dotnet_naming_style.async_suffix.required_suffix = Async
+dotnet_naming_style.async_suffix.capitalization = pascal_case
+
+# ── Quality ─────────────────────────────────────────────────
+dotnet_diagnostic.CA2007.severity = error     # ConfigureAwait( false ) on every await in libraries
+dotnet_diagnostic.CS1591.severity = error     # XML docs on public API
+dotnet_diagnostic.CA1051.severity = error     # no visible instance fields
+dotnet_diagnostic.CA5350.severity = error     # weak crypto (3DES/SHA1)
+dotnet_diagnostic.CA5351.severity = error     # broken crypto (MD5/DES)
+dotnet_diagnostic.CA2100.severity = error     # SQL injection review
+dotnet_diagnostic.CA1031.severity = suggestion
+dotnet_code_quality.CA1716.analyzed_symbol_kinds = Namespace, NamedType, Method, Property, Event   # parameters named after a type (Error error) are fine
+
+# ── SonarAnalyzer: repo-wide conventions (specific spots use [SuppressMessage] with a justification) ──
+dotnet_diagnostic.S101.severity = none        # §1: acronyms keep their casing (APIResponses, APPSettings, KSA)
+dotnet_diagnostic.S1135.severity = none       # §9: TODOs are allowed as "// TODO@ZhEaIsNsAaBn: what — why"

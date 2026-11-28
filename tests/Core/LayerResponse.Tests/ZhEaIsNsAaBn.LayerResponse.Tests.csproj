@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <!-- A ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118) -->
+    <RootNamespace>ZhEaIsNsAaBn.Utilities.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Core\LayerResponse\ZhEaIsNsAaBn.LayerResponse.csproj" />
+  </ItemGroup>
+
+</Project>

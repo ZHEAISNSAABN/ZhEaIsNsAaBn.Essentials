@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="sonar-project.properties" />
+    <File Path="README.md" />
+    <File Path="docs/STYLE_GUIDE.md" />
+    <File Path="docs/AGREED_DECISIONS.md" />
+    <File Path="docs/docfx/docfx.json" />
+    <File Path="docs/docfx/index.md" />
+    <File Path="docs/docfx/toc.yml" />
+    <File Path="docs/docfx/ZhEaIsNsAaBn.LayerResponse/index.md" />
+    <File Path="docs/docfx/ZhEaIsNsAaBn.LayerResponse/toc.yml" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj" />
+  </Folder>
+  <Folder Name="/tests/Core/">
+    <Project Path="tests/Core/LayerResponse.Tests/ZhEaIsNsAaBn.LayerResponse.Tests.csproj" />
+  </Folder>
+</Solution>

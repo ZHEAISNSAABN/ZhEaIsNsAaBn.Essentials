@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFrameworks, metadata and packaging come from Directory.Build.props -->
+  <PropertyGroup>
+    <PackageId>ZhEaIsNsAaBn.LayerResponse</PackageId>
+    <AssemblyName>ZhEaIsNsAaBn.LayerResponse</AssemblyName>
+    <!-- Exception to docs/STYLE_GUIDE.md §2 (decided 2026-11-08): types live in ZhEaIsNsAaBn.Utilities.
+         A ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118). -->
+    <RootNamespace>ZhEaIsNsAaBn.Utilities</RootNamespace>
+    <VersionPrefix>0.9.0</VersionPrefix>
+    <Description>Result type for ZhEaIsNsAaBn packages: LayerResponse, LayerResponse of T, bilingual Error records and notification enums.</Description>
+    <!-- CA1000: static factories on LayerResponse<TResult> (Success, Failure) are the house pattern (docs/STYLE_GUIDE.md §3). -->
+    <NoWarn>$(NoWarn);CA1000</NoWarn>
+  </PropertyGroup>
+
+</Project>
