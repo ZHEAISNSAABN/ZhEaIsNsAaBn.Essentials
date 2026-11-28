@@ -81,12 +81,16 @@ New packages use a namespace that matches their package name, unless the same hi
 ## 7. XML docs
 
 - XML docs on **every public member** (`GenerateDocumentationFile` is on for packable projects; CS1591 = error).
-- Docs are the source for the DocFX documentation site (planned, themed with the UiKit brand kit).
+- Docs are the source for the DocFX documentation site at `https://hassanragai.dev/Documentations/`
+  (`docs/docfx/`, per package, themed with the UiKit brand kit). A missing doc on a public member
+  breaks the build twice over: CS1591 in `dotnet build`, and a DocFX warning in CI.
 
 ## 8. Tests
 
 - NUnit, one test project per package, mirroring `src/` folders under `tests/`.
 - A test names the behaviour it proves (`Success_HasNoErrors_AndConvertsToErrorNone`), not the method it calls.
+  Test names use underscores (Given_When_Then style), so CA1707 (no underscores in identifiers) is
+  suppressed for test projects only, in `tests/Directory.Build.targets` — library code keeps it.
 - JSON shape is tested, not assumed: if a type changes its serialized form, a test pins the new form
   (see `Severity_Serializes_AsPlainString_NotValueObject`).
 - Coverage is collected in CI (coverlet, `tests/coverage.runsettings`); the SonarQube gate on new code is

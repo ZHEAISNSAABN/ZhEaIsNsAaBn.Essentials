@@ -82,6 +82,25 @@ Published from every Dev run to <https://hassanragai.dev/BuildReports/essentials
 - **Coverage** (coverlet + ReportGenerator): `BuildReports/essentials/coverage/`
 - **SonarQube** summary and badges: `BuildReports/essentials/sonar/`
 
+## Documentations
+
+API reference and guides, per package, at <https://hassanragai.dev/Documentations/>:
+
+- **Landing page** lists every package: `Documentations/`
+- **One page per package**: `Documentations/ZhEaIsNsAaBn.LayerResponse/` — overview, install, quick start,
+  and the full API reference generated from the XML docs in the source
+- New packages get their own page under `Documentations/<PackageId>/` as they move here
+
+Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` — one metadata
+entry per package, `TargetFramework` net10.0), themed with the UiKit Sunset theme
+(`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds the site on every run
+(a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev runs to
+the Cloudflare Pages project `zheaisnsaabn-docs`.
+
+**One-time setup still needed:** a Worker route for `hassanragai.dev/Documentations/*` to the
+`zheaisnsaabn-docs` Pages project (same pattern as the `uikit-proxy` Worker for `/uikit/`).
+Until that route exists, the site lives at <https://zheaisnsaabn-docs.pages.dev>.
+
 ## Repo settings still needed
 
 Before the first green Dev run, set these on the repo (same pattern as Libraries / Sql):
@@ -89,5 +108,8 @@ Before the first green Dev run, set these on the repo (same pattern as Libraries
 - **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`
 - **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`
 - **Environment `reports`** (deployment branches: `Dev` only): secret `CLOUDFLARE_API_TOKEN`
+- **Worker route** for `hassanragai.dev/Documentations/*` → Pages project `zheaisnsaabn-docs`
+  (one-time manual setup, like `uikit-proxy`); until then the docs site is only on
+  <https://zheaisnsaabn-docs.pages.dev>
 
 Until then the badges above stay red and the Sonar / deploy steps fail — build and test still run.

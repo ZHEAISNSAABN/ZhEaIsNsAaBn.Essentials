@@ -485,3 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# DocFX generated output — the site (_site) and the API metadata (api/) are built by CI,
+# never committed. The DocFX project itself (docfx.json, *.md, templates/) is committed.
+docs/docfx/_site/
+docs/docfx/api/
+docs/docfx/obj/

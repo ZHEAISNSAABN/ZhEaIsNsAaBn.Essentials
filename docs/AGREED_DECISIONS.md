@@ -60,4 +60,17 @@
 - SonarQube project key: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_6fddd706-bbe2-4a3b-9c69-458eb7f6a275`
   (no project on the server yet as of 2026-11-28; the first Dev analysis creates it).
 - Documentation: `docs/` in this repo, like `ZhEaIsNsAaBn.Sql` (`docs/STYLE_GUIDE.md` + this file).
-  A DocFX site from the XML docs, themed with the UiKit brand kit, is planned — not built yet.
+  The DocFX site is built, not planned: `docs/docfx/` generates the per-package API reference from
+  the XML docs, themed with the UiKit Sunset theme, published to
+  `https://hassanragai.dev/Documentations/` (Cloudflare Pages project `zheaisnsaabn-docs`,
+  one page per package: `Documentations/<PackageId>/`). The Worker route for
+  `hassanragai.dev/Documentations/*` is a one-time manual setup (like `uikit-proxy`).
+
+## 7. Build fix (2026-11-28)
+
+- The moved tests did not build: every test method name has underscores (the house Given_When_Then
+  style), and CA1707 forbids underscores, with `TreatWarningsAsErrors` on — 50 errors, and the first
+  CI run on PR #1 failed on the Build step for exactly this. Fixed in Essentials with
+  `tests/Directory.Build.targets` suppressing CA1707 for test projects only. The same failure exists
+  in Libraries V1 (its Dev CI runs were failing on 2026-11-25 for the same reason) — that repo needs
+  the same one-file fix, it is not fixed by this PR.
