@@ -54,11 +54,28 @@
 ## 6. CI, SonarQube, BuildReports
 
 - CI (`.github/workflows/ci.yml`, adapted from Libraries V1, simplified: whole solution every run, no
-  affected-projects diff, no Allure) builds, tests, runs the SonarQube gate on Dev, packs, publishes
-  Dev/UAT to GitHub Packages, and publishes reports to `https://hassanragai.dev/BuildReports/essentials/`
-  (slug `essentials`). nuget.org publishing on Prod stays commented out until 0.9.0 is ready to go public.
-- SonarQube project key: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_6fddd706-bbe2-4a3b-9c69-458eb7f6a275`
-  (no project on the server yet as of 2026-11-28; the first Dev analysis creates it).
+  affected-projects diff, no Allure) builds, tests, runs the SonarQube gate on Dev and on PRs to Dev,
+  packs, publishes Dev/UAT to GitHub Packages, and publishes reports to
+  `https://hassanragai.dev/BuildReports/essentials/` (slug `essentials`). nuget.org publishing on Prod
+  stays commented out until 0.9.0 is ready to go public.
+- SonarQube project key: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_46150f9b-9ffd-49a9-96d1-3241c6e39fd0`
+  (project already on the server — first Dev analysis 2026-11-28, gate OK, 0 bugs / vulnerabilities /
+  code smells, coverage 69.9%). The key first written in the repo (`..._6fddd706-...`) was a made-up
+  GUID the server never saw; the live key is the one the repo variable `SONAR_PROJECT_KEY` holds.
+- **SonarQube runs on PRs too (2026-11-28, from Hassan):** PRs to Dev get a pull-request analysis
+  (`sonar.pullrequest.key/branch/base`) — stored per PR in SonarQube, it does not overwrite the Dev
+  branch analysis, and the gate must be green before merging. The deploy job stays Dev-only, so a PR
+  run never deploys or registers itself in the reports index.
+- **Docs Pages project is created by CI (2026-11-28):** the first Dev run failed on "Deploy docs to
+  Cloudflare Pages" because `wrangler pages deploy` does NOT create a project
+  ("The Pages project `zheaisnsaabn-docs` does not exist"). The deploy job now runs
+  `wrangler pages project create zheaisnsaabn-docs --production-branch Dev` first, via the
+  wrangler-action (not npx — SonarQube `githubactions:S6505` flags npx on-demand installs, and it
+  failed PR #2's gate), with the already-exists failure ignored on later runs.
+- **No `${{ }}` interpolation into `run:` blocks (2026-11-28, SonarQube `githubactions:S7630`):**
+  `github.event.pull_request.head.ref` is user-controlled (a PR author picks the branch name), so
+  interpolating it into a script is script injection — it failed PR #2's gate as a BLOCKER. Pass
+  PR values as environment variables instead; the shell then treats them as data, never code.
 - Documentation: `docs/` in this repo, like `ZhEaIsNsAaBn.Sql` (`docs/STYLE_GUIDE.md` + this file).
   The DocFX site is built, not planned: `docs/docfx/` generates the per-package API reference from
   the XML docs, themed with the UiKit Sunset theme, published to

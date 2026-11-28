@@ -53,7 +53,7 @@ dotnet test ZhEaIsNsAaBn.Essentials.slnx
 ## CI
 
 `.github/workflows/ci.yml` (adapted from Libraries V1, simplified for one small solution) builds and tests
-the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev pushes, packs on
+the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev pushes and on PRs to Dev, packs on
 push, publishes Dev/UAT packages to GitHub Packages, and publishes reports to
 <https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`). nuget.org publishing on Prod is
 commented out in the workflow until 0.9.0 is ready to go public.
@@ -71,9 +71,10 @@ dotnet test ZhEaIsNsAaBn.Essentials.slnx --no-build --collect:"XPlat Code Covera
 dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"
 ```
 
-Project: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_6fddd706-bbe2-4a3b-9c69-458eb7f6a275`,
+Project: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_46150f9b-9ffd-49a9-96d1-3241c6e39fd0`,
 branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets — never in code or chat.
-No Essentials project exists on the SonarQube server yet — the first Dev analysis creates it from this key.
+The project already exists on the SonarQube server — first Dev analysis 2026-11-28, gate OK, 0 issues.
+PRs to Dev get their own pull-request analysis (stored per PR, it does not overwrite the Dev branch analysis).
 
 ## Reports
 
@@ -101,9 +102,9 @@ the Cloudflare Pages project `zheaisnsaabn-docs`.
 `zheaisnsaabn-docs` Pages project (same pattern as the `uikit-proxy` Worker for `/uikit/`).
 Until that route exists, the site lives at <https://zheaisnsaabn-docs.pages.dev>.
 
-## Repo settings still needed
+## Repo settings
 
-Before the first green Dev run, set these on the repo (same pattern as Libraries / Sql):
+Set on the repo (same pattern as Libraries / Sql) — all verified by the first Dev run, 2026-11-28:
 
 - **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`
 - **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`
@@ -112,4 +113,4 @@ Before the first green Dev run, set these on the repo (same pattern as Libraries
   (one-time manual setup, like `uikit-proxy`); until then the docs site is only on
   <https://zheaisnsaabn-docs.pages.dev>
 
-Until then the badges above stay red and the Sonar / deploy steps fail — build and test still run.
+The only item still open is the Worker route above.
