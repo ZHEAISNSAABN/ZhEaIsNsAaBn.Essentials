@@ -1,8 +1,16 @@
 # ZhEaIsNsAaBn.Essentials
 
+[![CI](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/actions/workflows/ci.yml/badge.svg?branch=Dev)](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/actions/workflows/ci.yml?query=branch%3ADev)
+[![Coverage](https://hassanragai.dev/BuildReports/essentials/coverage/badge_linecoverage.svg)](https://hassanragai.dev/BuildReports/essentials/coverage/)
+[![SonarQube ](https://hassanragai.dev/BuildReports/essentials/sonar/alert_status.svg)](https://hassanragai.dev/BuildReports/essentials/sonar/)
+
 Essential building blocks for any .NET app — result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
 
 Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
+
+Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) — single source of
+truth; if code and the guide disagree, the guide wins. The agreed decisions
+behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 
 ## Packages
 
@@ -12,10 +20,16 @@ Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
 
 More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `APIResponses`, `ExceptionHandlers`, `OpenAPI.Basics`, `Serilog.BasicLog`.
 
+## Status
+
+`LayerResponse` 0.9.0 is the first package, moved from Libraries V1. `LayerResponseAsync` /
+`LayerResponseAsync<T>` (paused state) were removed for now — deferred, not in 0.9.0.
+
 ## Layout
 
 | Folder | Contents |
 |---|---|
+| `docs/` | `STYLE_GUIDE.md`, `AGREED_DECISIONS.md` |
 | `src/Core/` | Shared result types, usable in any .NET app (library, console, MAUI, web) |
 | `src/AspNetCore/` | ASP.NET Core packages (planned) |
 | `src/Serilog/` | Serilog packages (planned) |
@@ -27,3 +41,53 @@ More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `API
 - Branches: `Dev` → `UAT` → `Prod`. All work happens on feature branches with a PR to `Dev`.
 - Versions: each package sets `<VersionPrefix>`; CI adds `-dev-NNNN` (Dev), `-rc.N` (UAT) or nothing (Prod). Local builds get `-dev-0001`.
 - Split-later rule: if a bundle grows into a product of its own, it moves to its own repo, like `ZhEaIsNsAaBn.Sql` did.
+
+## Build (local)
+
+```bash
+# SDK pinned in global.json: 10.0.100, rollForward latestFeature
+dotnet build ZhEaIsNsAaBn.Essentials.slnx
+dotnet test ZhEaIsNsAaBn.Essentials.slnx
+```
+
+## CI
+
+`.github/workflows/ci.yml` (adapted from Libraries V1, simplified for one small solution) builds and tests
+the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev pushes, packs on
+push, publishes Dev/UAT packages to GitHub Packages, and publishes reports to
+<https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`). nuget.org publishing on Prod is
+commented out in the workflow until 0.9.0 is ready to go public.
+
+## SonarQube (local check before push)
+
+```bash
+dotnet tool restore
+dotnet sonarscanner begin -k:"$SONAR_PROJECT_KEY" \
+  -d:sonar.host.url="$SONAR_HOST_URL" -d:sonar.token="$SONAR_TOKEN" \
+  -d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml" \
+  -d:sonar.qualitygate.wait=true
+dotnet build ZhEaIsNsAaBn.Essentials.slnx --no-incremental
+dotnet test ZhEaIsNsAaBn.Essentials.slnx --no-build --collect:"XPlat Code Coverage;Format=opencover"
+dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"
+```
+
+Project: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_6fddd706-bbe2-4a3b-9c69-458eb7f6a275`,
+branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets — never in code or chat.
+No Essentials project exists on the SonarQube server yet — the first Dev analysis creates it from this key.
+
+## Reports
+
+Published from every Dev run to <https://hassanragai.dev/BuildReports/essentials/>:
+
+- **Coverage** (coverlet + ReportGenerator): `BuildReports/essentials/coverage/`
+- **SonarQube** summary and badges: `BuildReports/essentials/sonar/`
+
+## Repo settings still needed
+
+Before the first green Dev run, set these on the repo (same pattern as Libraries / Sql):
+
+- **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`
+- **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`
+- **Environment `reports`** (deployment branches: `Dev` only): secret `CLOUDFLARE_API_TOKEN`
+
+Until then the badges above stay red and the Sonar / deploy steps fail — build and test still run.

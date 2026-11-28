@@ -32,10 +32,9 @@ var text      = localizer.Localize( error ).Message;   // CultureInfo.CurrentUIC
 
 ## Features
 - **`LayerResponse`, `LayerResponse<T>`** — success or failure with `Errors`; implicit conversions from value, `Error`, `List<Error>`, `Exception`.
-- **`LayerResponseAsync`, `LayerResponseAsync<T>`** — adds a paused state for long-running work.
 - **`Error`** — sealed record: `Code`, `Type`, `Message` (English, for developers), `Severity`, `Arguments` (named placeholder values, e.g. `{Field}`), `LocalizedMessage` (set at the API edge); `Exception` and `AdditionalData` are never serialized. `MessageAR` is transitional (see below).
 - **Error localization** — `IErrorLocalizer` / `ErrorLocalizer`: message in any language from `IErrorMessageSource`s (`.resx` via `ResourceErrorMessageSource`, resource name = error code), culture chain `ar-EG` → `ar` → English; returns `LocalizedMessage( Locale, Message )` with the locale actually used. ASP.NET Core apps wire it with `AddErrorLocalization()` (ZhEaIsNsAaBn.AspNetCore.APIResponses); other apps create `new ErrorLocalizer( sources )`.
-- **`Severity`** — `High`, `Medium`, `Low`, `Unknown`.
+- **`Severity`** — `High`, `Medium`, `Low`, `Unknown`. In JSON it is a plain string (`"Severity":"High"`), not an object.
 - **`CommonErrors`** — `NotFound`, `OperationHasBeenCanceled`, `UNDOCUMENTED`, `UnknownError`.
 - **`NotifyMode`, `NotifyPriority`** — how and how urgently an error should be reported.
 

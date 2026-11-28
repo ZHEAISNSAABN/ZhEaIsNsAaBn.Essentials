@@ -1,0 +1,1 @@
+{"isRoot":true,"tools":{"dotnet-reportgenerator-globaltool":{"commands":["reportgenerator"],"version":"5.5.12"},"dotnet-sonarscanner":{"commands":["dotnet-sonarscanner"],"version":"12.1.0"}},"version":1}

@@ -6,7 +6,11 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="sonar-project.properties" />
     <File Path="README.md" />
+    <File Path="docs/STYLE_GUIDE.md" />
+    <File Path="docs/AGREED_DECISIONS.md" />
   </Folder>
   <Folder Name="/src/Core/">
     <Project Path="src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj" />

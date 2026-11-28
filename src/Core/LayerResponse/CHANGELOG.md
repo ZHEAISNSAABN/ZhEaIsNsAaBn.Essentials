@@ -10,8 +10,12 @@ First release. Targets `net8.0` and `net10.0`.
 ### Migrating from the earlier private package
 - **Breaking:** `Errors` is never `null` and is **empty on success** (it used to hold `Error.None`, or be `null` for some pauses). The implicit conversion to `Error` still returns `Error.None` on success.
 - **Breaking:** the predefined error catalog is now `CommonErrors`.
-- Namespace is `ZhEaIsNsAaBn.Utilities` (also for the `LayerResponseAsync` types, previously in a `LayerResponseAsyncs` sub-namespace).
+- Namespace is `ZhEaIsNsAaBn.Utilities`.
 - `Error.Unknown` accepts `null` additional data; nullable annotations throughout; XML docs on every public member.
 - Fixed in this release:
   - A failed response must carry at least one real error; the old check could never fire.
-  - `Pause( errors )` / `Pause( error )` used to throw `InvalidOperationException`. A pause with errors is now a failure, and a pause without errors is a success.
+  - `Severity` serializes as a plain JSON string (`"Severity":"High"`), not an object (`{"Value":"High"}`).
+    `Unknown` writes as `"Unknown"` and reads back from `"Unknown"` or `""`.
+
+### Removed
+- `LayerResponseAsync` / `LayerResponseAsync<T>` (paused state) — deferred, not in 0.9.0. The paused `Pause()` factories go with them.
