@@ -53,10 +53,10 @@ dotnet test ZhEaIsNsAaBn.Essentials.slnx
 ## CI
 
 `.github/workflows/ci.yml` (adapted from Libraries V1, simplified for one small solution) builds and tests
-the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev pushes and on PRs to Dev, packs on
-push, publishes Dev/UAT packages to GitHub Packages, and publishes reports to
-<https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`). nuget.org publishing on Prod is
-commented out in the workflow until 0.9.0 is ready to go public.
+the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev, UAT and Prod
+pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages, and publishes
+reports to <https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`, bare = Prod).
+nuget.org publishing on Prod is commented out in the workflow until 0.9.0 is ready to go public.
 
 ## SonarQube (local check before push)
 
@@ -72,45 +72,45 @@ dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"
 ```
 
 Project: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_46150f9b-9ffd-49a9-96d1-3241c6e39fd0`,
-branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets — never in code or chat.
+main branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets — never in code or chat.
 The project already exists on the SonarQube server — first Dev analysis 2026-11-28, gate OK, 0 issues.
-PRs to Dev get their own pull-request analysis (stored per PR, it does not overwrite the Dev branch analysis).
+UAT and Prod get their own branch analysis (first run creates the branch). PRs to Dev get their own
+pull-request analysis (stored per PR, it does not overwrite the Dev branch analysis).
 
 ## Reports
 
-Published from every Dev run to <https://hassanragai.dev/BuildReports/essentials/>:
+Published from every Dev, UAT and Prod run to <https://hassanragai.dev/BuildReports/essentials/>
+(bare = Prod, fallback Dev; branches `/dev/`, `/uat/`, `/prod/`; Prod versions `/prod/<version>/`):
 
 - **Coverage** (coverlet + ReportGenerator): `BuildReports/essentials/coverage/`
-- **SonarQube** summary and badges: `BuildReports/essentials/sonar/`
+- **SonarQube** summary and badges: `BuildReports/essentials/sonar/` (pinned to that branch's analysis)
 
 ## Documentations
 
-API reference and guides, per package, at <https://hassanragai.dev/Documentations/>:
+LayerResponse's API reference and guide, built by this repo from its own source, at
+<https://hassanragai.dev/Documentations/LayerResponse/> (bare = Prod; branches `/dev/`,
+`/uat/`, `/prod/`; Prod versions `/prod/<version>/`, e.g. `0.9.0`).
 
-- **Landing page** lists every package: `Documentations/`
-- **One page per package**: `Documentations/ZhEaIsNsAaBn.LayerResponse/` — overview, install, quick start,
-  and the full API reference generated from the XML docs in the source
-- New packages get their own page under `Documentations/<PackageId>/` as they move here
-
-Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` — one metadata
-entry per package, `TargetFramework` net10.0), themed with the UiKit Sunset theme
+Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` — metadata
+from this repo's own source, `TargetFramework` net10.0), themed with the UiKit Sunset theme
 (`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds the site on every run
-(a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev runs to
-the Cloudflare Pages project `zheaisnsaabn-docs`.
+(a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev, UAT
+and Prod runs to the Cloudflare Pages project `zheaisnsaabn-docs-layerresponse`. The hub
+(landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
 **One-time setup still needed:** a Worker route for `hassanragai.dev/Documentations/*` to the
-`zheaisnsaabn-docs` Pages project (same pattern as the `uikit-proxy` Worker for `/uikit/`).
-Until that route exists, the site lives at <https://zheaisnsaabn-docs.pages.dev>.
+`documentations-proxy` Worker (same pattern as the `uikit-proxy` Worker for `/uikit/`).
+Until that route exists, the site lives at <https://zheaisnsaabn-docs-layerresponse.pages.dev>.
 
 ## Repo settings
 
 Set on the repo (same pattern as Libraries / Sql) — all verified by the first Dev run, 2026-11-28:
 
-- **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`
+- **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`, `CLOUDFLARE_KV_DOCS_ID`
 - **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`
-- **Environment `reports`** (deployment branches: `Dev` only): secret `CLOUDFLARE_API_TOKEN`
-- **Worker route** for `hassanragai.dev/Documentations/*` → Pages project `zheaisnsaabn-docs`
+- **Environment `reports`** (deployment branches: `Dev`, `UAT`, `Prod`): secret `CLOUDFLARE_API_TOKEN`
+- **Worker route** for `hassanragai.dev/Documentations/*` → `documentations-proxy`
   (one-time manual setup, like `uikit-proxy`); until then the docs site is only on
-  <https://zheaisnsaabn-docs.pages.dev>
+  <https://zheaisnsaabn-docs-layerresponse.pages.dev>
 
 The only item still open is the Worker route above.
