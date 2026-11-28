@@ -65,14 +65,15 @@
   `https://hassanragai.dev/Documentations/` (Cloudflare Pages project `zheaisnsaabn-docs`,
   one page per package: `Documentations/<PackageId>/`). The Worker route for
   `hassanragai.dev/Documentations/*` is a one-time manual setup (like `uikit-proxy`).
-- **No per-run toolchain install or NuGet cache in CI (2026-11-28, from Hassan):** the runner is ours
-  (self-hosted, persistent), so `actions/setup-dotnet` and the `actions/cache` NuGet step were removed
-  from `.github/workflows/ci.yml`. Its post steps ("Post Setup .NET" — a no-op cache-save, the cache
-  input was off — and "Post NuGet cache") were pure overhead. The workflow now puts the .NET already
-  in the runner tool cache on PATH (`Use the runner's .NET` step); a dotnet only sees runtimes in its
-  own root, so the step links the 8.0 runtime from the tool cache into the 10.x SDK's shared folder
-  for the net8.0 tests. If the runner is ever wiped, the step fails loudly — run setup-dotnet once
-  (or install the .NET 10 SDK + 8.0 runtime on the runner) to refill the tool cache.
+- **No NuGet cache step in CI (2026-11-28, from Hassan):** the `actions/cache` NuGet step was removed
+  from `.github/workflows/ci.yml` — its post step ("Post NuGet cache") is gone with it. Restore just
+  downloads from nuget.org now; harmless for this small solution.
+- **setup-dotnet stays (2026-11-28):** removing it was tried the same day and broke the build — the
+  runner tool cache does NOT persist between runs (proven: `/opt/hostedtoolcache/dotnet` was empty at
+  the start of run 46096678538, minutes after a green run had installed the SDK there), so
+  setup-dotnet re-installs the SDK and the 8.0 runtime on every run. Its post step ("Post Setup .NET")
+  is a no-op cache-save (the cache input is off), but the action itself cannot be removed without
+  breaking the build, so the post step stays with it.
 
 ## 7. Build fix (2026-11-28)
 
