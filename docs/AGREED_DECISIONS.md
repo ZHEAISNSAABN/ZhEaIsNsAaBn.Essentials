@@ -91,6 +91,18 @@
   setup-dotnet re-installs the SDK and the 8.0 runtime on every run. Its post step ("Post Setup .NET")
   is a no-op cache-save (the cache input is off), but the action itself cannot be removed without
   breaking the build, so the post step stays with it.
+- **One Pages project per repo for BuildReports (2026-11-28, from Hassan):** Libraries V1 and Essentials
+  shared Cloudflare Pages project `zheaisnsaabn-reports` (same branch Dev) — one project holds one
+  production deployment, so the first Essentials Dev run overwrote the Libraries site:
+  `/BuildReports/library/` served Essentials and the Libraries Allure page was gone. Essentials now
+  deploys to its own project `zheaisnsaabn-reports-essentials` (created by CI on the first Dev run,
+  same pattern as the docs project); Libraries keeps `zheaisnsaabn-reports` and gets its site + Allure
+  back on its next Dev run — no Libraries code change, just re-run its Dev workflow after this merges.
+- **No Allure for Essentials (2026-11-28, from Hassan — asked, decided no for now):** the reports page
+  stays Coverage + SonarQube only. The suite is one small package; the trx is already kept on failed
+  runs and coverage + the quality gate carry the signals that matter. Allure's real value (trend history
+  across runs, per-test drill-down) needs history plumbing that is not worth it yet — revisit when more
+  packages land here.
 
 ## 7. Build fix (2026-11-28)
 
