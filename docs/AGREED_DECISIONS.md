@@ -65,6 +65,14 @@
   `https://hassanragai.dev/Documentations/` (Cloudflare Pages project `zheaisnsaabn-docs`,
   one page per package: `Documentations/<PackageId>/`). The Worker route for
   `hassanragai.dev/Documentations/*` is a one-time manual setup (like `uikit-proxy`).
+- **No per-run toolchain install or NuGet cache in CI (2026-11-28, from Hassan):** the runner is ours
+  (self-hosted, persistent), so `actions/setup-dotnet` and the `actions/cache` NuGet step were removed
+  from `.github/workflows/ci.yml`. Its post steps ("Post Setup .NET" — a no-op cache-save, the cache
+  input was off — and "Post NuGet cache") were pure overhead. The workflow now puts the .NET already
+  in the runner tool cache on PATH (`Use the runner's .NET` step); a dotnet only sees runtimes in its
+  own root, so the step links the 8.0 runtime from the tool cache into the 10.x SDK's shared folder
+  for the net8.0 tests. If the runner is ever wiped, the step fails loudly — run setup-dotnet once
+  (or install the .NET 10 SDK + 8.0 runtime on the runner) to refill the tool cache.
 
 ## 7. Build fix (2026-11-28)
 

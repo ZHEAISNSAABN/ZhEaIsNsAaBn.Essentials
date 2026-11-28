@@ -61,18 +61,36 @@ jobs:
           fetch-depth: 0
           fetch-tags: true    # Prod version guard (tags per released package version)
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 8.0.x          # runtime for the net8.0 tests
-          global-json-file: global.json  # SDK 10.0.100, rollForward latestFeature
-
-      - name: NuGet cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
+      # Self-hosted runner: the SDK and the runtimes are already in the runner tool cache
+      # (setup-dotnet put them there on earlier runs, and the cache persists on our own
+      # runner), so there is nothing to install per run — just put them on PATH.
+      # No actions/setup-dotnet here on purpose: its post step ("Post Setup .NET") is a
+      # cache-save that does nothing for us (the cache input is off), and the action is
+      # the only reason that step exists in the run.
+      - name: Use the runner's .NET
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Newest 10.x SDK in the tool cache — global.json (10.0.100, rollForward
+          # latestFeature) picks the SDK from there, so any 10.0.1xx+ works.
+          sdk_dir="$(ls -d "$RUNNER_TOOL_CACHE"/dotnet/10.*/x64 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -z "${sdk_dir}" || ! -x "${sdk_dir}/dotnet" ]]; then
+            echo "::error title=.NET SDK not found::No 10.x SDK in the runner tool cache ($RUNNER_TOOL_CACHE/dotnet). Run actions/setup-dotnet once, or install the .NET 10 SDK on the runner."
+            exit 1
+          fi
+          # The net8.0 tests need the 8.0 runtime, and a dotnet only sees runtimes in its
+          # own root — so link the 8.0 runtime from the tool cache into the SDK's shared
+          # folder (idempotent; verified: a lone 10.x root cannot run net8.0 tests).
+          runtime8="$(ls -d "$RUNNER_TOOL_CACHE"/dotnet/8.*/x64/shared/Microsoft.NETCore.App/* 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -n "${runtime8}" ]]; then
+            mkdir -p "${sdk_dir}/shared/Microsoft.NETCore.App"
+            ln -sfn "${runtime8}" "${sdk_dir}/shared/Microsoft.NETCore.App/$(basename "${runtime8}")"
+          else
+            echo "::warning title=.NET 8 runtime not found::No 8.x runtime in the runner tool cache — the net8.0 tests will fail until one is installed."
+          fi
+          echo "${sdk_dir}" >> "$GITHUB_PATH"
+          "${sdk_dir}/dotnet" --list-sdks
+          "${sdk_dir}/dotnet" --list-runtimes
 
       - name: Version suffix
         shell: bash
@@ -331,10 +349,20 @@ jobs:
           name: packages-${{ github.ref_name }}-${{ github.run_number }}
           path: artifacts/packages
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
+      - name: Use the runner's .NET
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Same as the build job: the runner tool cache already has the SDK.
+          # No actions/setup-dotnet here — its "Post Setup .NET" step is a no-op
+          # cache-save for us, and the action is the only reason it shows in the run.
+          sdk_dir="$(ls -d "$RUNNER_TOOL_CACHE"/dotnet/10.*/x64 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -z "${sdk_dir}" || ! -x "${sdk_dir}/dotnet" ]]; then
+            echo "::error title=.NET SDK not found::No 10.x SDK in the runner tool cache ($RUNNER_TOOL_CACHE/dotnet). Run actions/setup-dotnet once, or install the .NET 10 SDK on the runner."
+            exit 1
+          fi
+          echo "${sdk_dir}" >> "$GITHUB_PATH"
+          "${sdk_dir}/dotnet" --version
 
       - name: Push to GitHub Packages (Dev, UAT)
         run: >
