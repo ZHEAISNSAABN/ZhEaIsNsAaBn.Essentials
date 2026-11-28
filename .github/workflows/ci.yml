@@ -7,7 +7,7 @@
 # the Worker route is a one-time manual setup — until then the site lives at
 # https://zheaisnsaabn-docs.pages.dev).
 #
-# Repo settings still needed before the first green Dev run (open items, see README.md):
+# Repo settings (all set — verified by the first Dev run, 2026-11-28; listed here so the next repo copies them):
 # - Variables: SONAR_HOST_URL, SONAR_PROJECT_KEY (= the key in sonar-project.properties),
 #   CLOUDFLARE_ACCOUNT_ID, REPORTS_KV_ID
 # - Secrets: SONAR_TOKEN, SONAR_BADGE_TOKEN
@@ -83,10 +83,15 @@ jobs:
         id: base
         shell: bash
         run: |
-          # sonar: Dev pushes and manual Dev runs (the server analyses Dev only).
+          # sonar: Dev pushes and manual Dev runs (branch analysis on Dev) and PRs to Dev
+          # (pull-request analysis — stored separately in SonarQube, it does NOT overwrite
+          # the Dev branch analysis). UAT / Prod are never analysed.
           sonar=false
           if [[ "${GITHUB_REF_NAME}" == "Dev" && ( "${GITHUB_EVENT_NAME}" == "push" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ) ]]; then
             echo "Dev + SonarQube: the whole solution is analysed."
+            sonar=true
+          elif [[ "${GITHUB_EVENT_NAME}" == "pull_request" && "${GITHUB_BASE_REF}" == "Dev" ]]; then
+            echo "PR to Dev + SonarQube: pull-request analysis (does not touch the Dev branch analysis)."
             sonar=true
           fi
           echo "sonar=${sonar}" >> "$GITHUB_OUTPUT"
@@ -102,28 +107,40 @@ jobs:
           key: sonar-${{ runner.os }}-${{ github.run_id }}
           restore-keys: sonar-${{ runner.os }}-
 
-      # SonarQube gate: Dev pushes and manual Dev runs only. The server analyses one branch (Dev = main), so a PR, UAT or
-      # Prod analysis would overwrite Dev's. Wraps Build and Test; "SonarQube end" waits for the gate and fails the job on
+      # SonarQube gate: Dev pushes and manual Dev runs (branch analysis on Dev) and PRs to Dev
+      # (pull-request analysis — stored per PR in SonarQube, it does NOT overwrite Dev's).
+      # Wraps Build and Test; "SonarQube end" waits for the gate and fails the job on
       # a red gate. S1135 (TODO comments) is ignored in the workflows and in C#: open work is tracked as GitHub issues.
       - name: SonarQube begin
         id: sonar
         if: steps.base.outputs.sonar == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: >
-          dotnet sonarscanner begin
-          -k:"${SONAR_PROJECT_KEY}"
-          -d:sonar.host.url="${SONAR_HOST_URL}"
-          -d:sonar.token="${SONAR_TOKEN}"
-          -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml"
-          -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx"
-          -d:sonar.qualitygate.wait=true
-          -d:sonar.qualitygate.timeout=300
-          -d:sonar.issue.ignore.multicriteria=todo,cstodo
-          -d:sonar.issue.ignore.multicriteria.todo.ruleKey=githubactions:S1135
-          -d:sonar.issue.ignore.multicriteria.todo.resourceKey=.github/workflows/**
-          -d:sonar.issue.ignore.multicriteria.cstodo.ruleKey=csharpsquid:S1135
-          -d:sonar.issue.ignore.multicriteria.cstodo.resourceKey=**/*.cs
+        run: |
+          # Pull-request analysis needs the PR number / branch / base; on Dev runs the
+          # array stays empty and the analysis is the plain branch analysis on Dev.
+          pr_args=()
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            pr_args+=(
+              "-d:sonar.pullrequest.key=${{ github.event.pull_request.number }}"
+              "-d:sonar.pullrequest.branch=${{ github.event.pull_request.head.ref }}"
+              "-d:sonar.pullrequest.base=${{ github.event.pull_request.base.ref }}"
+            )
+          fi
+          dotnet sonarscanner begin \
+            -k:"${SONAR_PROJECT_KEY}" \
+            -d:sonar.host.url="${SONAR_HOST_URL}" \
+            -d:sonar.token="${SONAR_TOKEN}" \
+            -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
+            -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
+            -d:sonar.qualitygate.wait=true \
+            -d:sonar.qualitygate.timeout=300 \
+            -d:sonar.issue.ignore.multicriteria=todo,cstodo \
+            -d:sonar.issue.ignore.multicriteria.todo.ruleKey=githubactions:S1135 \
+            -d:sonar.issue.ignore.multicriteria.todo.resourceKey=.github/workflows/** \
+            -d:sonar.issue.ignore.multicriteria.cstodo.ruleKey=csharpsquid:S1135 \
+            -d:sonar.issue.ignore.multicriteria.cstodo.resourceKey=**/*.cs \
+            "${pr_args[@]}"
 
       - name: Build
         id: build
@@ -354,7 +371,10 @@ jobs:
   deploy:
     name: Publish reports
     needs: build
-    if: ${{ !cancelled() && needs.build.outputs.sonar == 'true' }}
+    # Dev pushes / manual Dev runs only. The build job's `sonar` output is also true on PRs
+    # (pull-request analysis), so it cannot be the deploy trigger — a PR must never deploy
+    # or register itself in the reports index.
+    if: ${{ !cancelled() && github.ref_name == 'Dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: [ self-hosted, home ]
     timeout-minutes: 10
     # The only job with the Cloudflare token (environment "reports"); no write permission on the repository.
@@ -401,9 +421,12 @@ jobs:
           command: pages deploy artifacts/site --project-name=${{ env.PAGES_PROJECT }} --branch=${{ github.ref_name }}
 
       # Documentations: the DocFX site, per package, to its own Pages project (zheaisnsaabn-docs).
-      # First run creates the project. Served at https://hassanragai.dev/Documentations/ by a
-      # Worker route (one-time manual setup, like uikit-proxy) — until that route exists the site
-      # lives at https://zheaisnsaabn-docs.pages.dev. Same 25 MiB file limit as the reports site.
+      # `pages deploy` does NOT create a project — it fails with "The Pages project does not exist"
+      # (first Dev run, 2026-11-28). The step below creates it once; the command fails when the
+      # project already exists, so that failure is expected and ignored. Served at
+      # https://hassanragai.dev/Documentations/ by a Worker route (one-time manual setup,
+      # like uikit-proxy) — until that route exists the site lives at
+      # https://zheaisnsaabn-docs.pages.dev. Same 25 MiB file limit as the reports site.
       - name: Download docs site
         if: needs.build.outputs.docs == 'true'
         uses: actions/download-artifact@v8
@@ -419,6 +442,19 @@ jobs:
             echo "::warning title=Dropped from docs site::${file#artifacts/docs/} ($(stat -c %s "${file}") bytes)"
             rm -f "${file}"
           done < <(find artifacts/docs -type f -size +24M -print0)
+
+      - name: Create docs Pages project if missing
+        if: needs.build.outputs.docs == 'true'
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # `pages deploy` never creates the project; without this the first Dev run fails.
+          # The create fails when the project already exists — that is the normal case
+          # after the first run, so ignore it; the deploy step below is the real check.
+          npx --yes wrangler@4.20.0 pages project create zheaisnsaabn-docs --production-branch Dev \
+            || echo "::notice title=Docs Pages project::already exists (create skipped)"
 
       - name: Deploy docs to Cloudflare Pages
         if: needs.build.outputs.docs == 'true'

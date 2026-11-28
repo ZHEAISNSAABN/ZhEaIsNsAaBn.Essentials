@@ -12,7 +12,7 @@
 `ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers`, `ZhEaIsNsAaBn.OpenAPI.Basics`, `ZhEaIsNsAaBn.Serilog.BasicLog` — and their tests.
 **Target:** **`net8.0;net10.0`** for every package unless a package says otherwise. `Nullable` + `ImplicitUsings`
 enabled, `TreatWarningsAsErrors` on.
-**Quality:** every `Dev` push is analysed by **SonarQube** (§13). A red quality gate = not done.
+**Quality:** every `Dev` push and every PR to `Dev` is analysed by **SonarQube** (§13). A red quality gate = not done.
 **Deployment:** this is a library — no cloud SDKs, no Azure/AWS/GCP dependencies in library code.
 
 ## 0. Dependencies — only what a package needs
@@ -114,13 +114,15 @@ already a branch.
 ## 11. CI
 
 `.github/workflows/ci.yml` builds and tests the whole solution on every push / PR, runs the SonarQube
-analysis and quality gate on Dev pushes, packs on push, publishes Dev/UAT packages to GitHub Packages,
+analysis and quality gate on Dev pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages,
 and publishes reports to `https://hassanragai.dev/BuildReports/essentials/` (slug `essentials`).
 nuget.org publishing on Prod is commented out in the workflow until the first public release is ready.
 
 ## 12. SonarQube
 
-Project key in `sonar-project.properties` (main branch `Dev`). Local check before push:
+Project key in `sonar-project.properties` (main branch `Dev`). PRs to Dev get their own pull-request
+analysis (stored per PR, it does not overwrite the Dev branch analysis); the gate must be green
+before merging. Local check before push:
 
 ```bash
 dotnet tool restore
