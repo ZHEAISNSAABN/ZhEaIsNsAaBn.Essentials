@@ -11,7 +11,7 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// </summary>
 public class LayerResponse
 {
-    private static readonly ReadOnlyCollection<Error> EmptyErrors = new( [] );
+    private static readonly ReadOnlyCollection<Error> _emptyErrors = new( [] );
 
 
     /// <summary>Creates a response from one error.</summary>
@@ -31,7 +31,7 @@ public class LayerResponse
 
 
         IsSuccess = isSuccess;
-        Errors    = isSuccess ? EmptyErrors : new ReadOnlyCollection<Error>( [ error ] );
+        Errors    = isSuccess ? _emptyErrors : new ReadOnlyCollection<Error>( [ error ] );
     }
 
     /// <summary>Creates a response from a list of errors. The list is copied; later changes to it do not affect the response.</summary>
@@ -41,7 +41,7 @@ public class LayerResponse
     /// <exception cref="ArgumentException"><paramref name="errors"/> contains a <see langword="null"/> error.</exception>
     /// <exception cref="InvalidOperationException">Success with errors, or failure with no real error.</exception>
     [ JsonConstructor ]
-    public LayerResponse( bool isSuccess, IReadOnlyList<Error>? errors = null )
+    protected LayerResponse( bool isSuccess, IReadOnlyList<Error>? errors = null )
     {
         if ( isSuccess && errors?.Count > 0 ) { throw new InvalidOperationException( "A successful response can't carry errors." ); }
 
@@ -65,7 +65,7 @@ public class LayerResponse
 
 
         IsSuccess = isSuccess;
-        Errors    = errors is null || errors.Count == 0 ? EmptyErrors : new ReadOnlyCollection<Error>( [ ..errors ] );
+        Errors    = errors is null || errors.Count == 0 ? _emptyErrors : new ReadOnlyCollection<Error>( [ ..errors ] );
     }
 
 
@@ -75,7 +75,8 @@ public class LayerResponse
     /// <summary>Whether the operation succeeded.</summary>
     public bool IsSuccess { get; }
 
-    /// <summary>Whether the operation failed.</summary>
+    /// <summary>Whether the operation failed. Not serialized; <see cref="IsSuccess"/> carries the state.</summary>
+    [ JsonIgnore ]
     public bool IsFailure => !IsSuccess;
 
 

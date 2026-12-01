@@ -62,8 +62,11 @@ New packages use a namespace that matches their package name, unless the same hi
   `return error;`, `return ex;`), as does the conversion to the first `Error`.
 - `IsFailureOrEmpty` means failure, or success with **no value**: `null`, an empty string, or an empty
   collection/sequence. A default value such as `0` or `false` is a real answer and does **not** count as empty.
-- A response round-trips through JSON: both response types have a `[JsonConstructor]` that re-checks the
-  invariants, so invalid wire data (success with errors, a failure with none) is rejected on read.
+  It never executes an `IQueryable` result (a queryable counts as not empty) — a property must not run a query.
+- A response round-trips through JSON: both response types have a `[JsonConstructor]` (protected — factories
+  stay the only public way in) that re-checks the invariants, so invalid wire data (success with errors, a
+  failure with none) is rejected on read. The computed `IsFailure` / `IsFailureOrEmpty` are `[JsonIgnore]`:
+  serializing a response must never run the empty check, which can enumerate the result.
 - There is **no paused state** in 0.9.0: `LayerResponseAsync` / `LayerResponseAsync<T>` and their `Pause()`
   factories were removed (deferred, see `docs/AGREED_DECISIONS.md`). Do not re-add them without a decision.
 
@@ -74,6 +77,10 @@ New packages use a namespace that matches their package name, unless the same hi
 - Two errors are equal when `Code`, `Type` and `Arguments` match — message text, severity, localization,
   exception and additional data do not take part, so a localized or JSON-round-tripped copy still equals the
   original, and a `HashSet<Error>` dedups. `null` arguments and an empty argument set mean the same thing.
+  Argument values compare (and hash) by their invariant text form — the text they render as — because a JSON
+  round-trip turns them into `JsonElement`s: `10`, `10L` and `"10"` are the same argument. For the same reason
+  `ErrorLocalizer` unwraps `JsonElement` values before formatting, so a round-tripped number keeps the wanted
+  culture's formatting.
 - `Exception` and `AdditionalData` are **never serialized** — logs only.
 - `CommonErrors` holds the predefined catalog: `NotFound`, `OperationHasBeenCanceled`, `Undocumented` — each
   with real Arabic and English text and `Type` `General`. There is exactly one "unknown" error:
@@ -133,9 +140,11 @@ already a branch.
 `.github/workflows/ci.yml` builds and tests the whole solution on every push / PR, runs the SonarQube
 analysis and quality gate on Dev pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages,
 and publishes reports to `https://hassanragai.dev/BuildReports/essentials/` (slug `essentials`).
-Prod publishes to nuget.org through **trusted publishing** (OIDC): the workflow logs in with `NuGet/login`
-(`id-token: write`, `NUGET_USER` secret) and pushes with the short-lived key — no stored nuget.org API key
-(see `docs/AGREED_DECISIONS.md` §9).
+Prod publishes to nuget.org through **trusted publishing** (OIDC): the `publish-nuget` job logs in with
+`NuGet/login` (`id-token: write`, `NUGET_USER` secret) and pushes with the short-lived key — no stored
+nuget.org API key (see `docs/AGREED_DECISIONS.md` §9). The job runs in the `nuget-org` environment, which
+requires a manual approval: a merge to Prod never publishes on its own, because published versions cannot
+be deleted. The nuget.org policy must name that environment.
 
 ## 12. SonarQube
 

@@ -19,7 +19,9 @@
 #   secret CLOUDFLARE_API_TOKEN
 # - Secrets for publishing: NUGET_PRIVATE_FEED_URL, NUGET_PRIVATE_FEED_API_KEY
 #   (GitHub Packages, Dev/UAT) and NUGET_USER (the nuget.org profile name, for trusted
-#   publishing on Prod — no stored nuget.org API key; see the publish job).
+#   publishing on Prod — no stored nuget.org API key; see the publish-nuget job).
+# - Environment "nuget-org" (required reviewer: Hassan — a Prod publish waits for his approval;
+#   the nuget.org trusted-publishing policy must name this environment).
 name: CI
 
 on:
@@ -368,19 +370,16 @@ jobs:
             artifacts/packages/*.nupkg
             artifacts/packages/*.snupkg
 
-  # Pushes the packages build packed and uploaded. The only job with packages: write and id-token: write;
-  # runs only after a fully green build (tests and quality gate), so a red run never publishes.
-  # Dev/UAT go to GitHub Packages; Prod goes to nuget.org via trusted publishing (OIDC — no stored
-  # API key; the policy on nuget.org names this repo and this workflow file).
+  # Pushes the packages build packed and uploaded. Runs only after a fully green build (tests and
+  # quality gate), so a red run never publishes. Dev/UAT go to GitHub Packages.
   publish:
-    name: Publish packages
+    name: Publish packages (GitHub Packages)
     needs: build
-    if: github.event_name == 'push' && (github.ref_name == 'Dev' || github.ref_name == 'UAT' || github.ref_name == 'Prod')
+    if: github.event_name == 'push' && (github.ref_name == 'Dev' || github.ref_name == 'UAT')
     runs-on: [ self-hosted, home ]
     timeout-minutes: 10
     permissions:
       packages: write   # push to GitHub Packages (Dev/UAT)
-      id-token: write   # OIDC token for nuget.org trusted publishing (Prod)
     steps:
       - name: Download packages
         uses: actions/download-artifact@v8
@@ -394,7 +393,6 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Push to GitHub Packages (Dev, UAT)
-        if: github.ref_name == 'Dev' || github.ref_name == 'UAT'
         env:
           NUGET_PRIVATE_FEED_URL: ${{ secrets.NUGET_PRIVATE_FEED_URL }}
           NUGET_PRIVATE_FEED_API_KEY: ${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}
@@ -404,22 +402,42 @@ jobs:
           --api-key "$NUGET_PRIVATE_FEED_API_KEY"
           --skip-duplicate
 
-      # nuget.org trusted publishing: the OIDC token this job can mint (id-token: write)
-      # is exchanged for a 1-hour API key, so no long-lived key is stored anywhere.
-      # The policy on nuget.org (account ZhEaIsNsAaBn → Trusted Publishing) must name
-      # repository owner ZHEAISNSAABN, repository ZhEaIsNsAaBn.Essentials, workflow file
-      # ci.yml. This repo is private, so a new policy is only temporarily active for
-      # 7 days until the first successful publish locks it in — create (or restart) it
-      # right before a Prod release.
+  # Prod publishes to nuget.org via trusted publishing (OIDC — no stored API key; the policy on
+  # nuget.org names this repo, this workflow file and the nuget-org environment). The environment
+  # requires a manual approval, so a merge to Prod never publishes on its own: published versions
+  # cannot be deleted. The OIDC token this job can mint (id-token: write) is exchanged for a 1-hour
+  # API key. The policy (account ZhEaIsNsAaBn → Trusted Publishing) must name repository owner
+  # ZHEAISNSAABN, repository ZhEaIsNsAaBn.Essentials, workflow file ci.yml, environment nuget-org.
+  # This repo is private, so a new policy is only temporarily active for 7 days until the first
+  # successful publish locks it in — create (or restart) it right before a Prod release.
+  publish-nuget:
+    name: Publish to nuget.org (Prod)
+    needs: build
+    if: github.event_name == 'push' && github.ref_name == 'Prod'
+    runs-on: [ self-hosted, home ]
+    timeout-minutes: 10
+    environment: nuget-org
+    permissions:
+      id-token: write   # OIDC token for nuget.org trusted publishing (Prod)
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-${{ github.ref_name }}-${{ github.run_number }}
+          path: artifacts/packages
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
       - name: NuGet login (OIDC → temp API key)
-        if: github.ref_name == 'Prod'
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         id: login
         with:
           user: ${{ secrets.NUGET_USER }} # nuget.org profile name (ZhEaIsNsAaBn), NOT the email
 
       - name: Push to nuget.org (Prod)
-        if: github.ref_name == 'Prod'
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: >

@@ -1,5 +1,7 @@
 #region Usings
+using System.Collections;
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Text.Json;
 using NUnit.Framework;
 #endregion
@@ -386,6 +388,76 @@ public class LayerResponseTests
             Assert.That( copy,                              Is.EqualTo( error ) );
             Assert.That( new HashSet<Error> { error, copy! }.Count, Is.EqualTo( 1 ) );
         } );
+    }
+
+    [ Test ]
+    public void Error_JsonRoundTrip_WithArguments_StaysEqualAndDedups()
+    {
+        var error = new Error( "TooLong", "طويل", "{Field} is longer than {Max}" )
+        {
+            Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10, [ "Ratio" ] = 1.5, [ "Flag" ] = true }
+        };
+
+
+        var copy = JsonSerializer.Deserialize<Error>( JsonSerializer.Serialize( error ) );
+
+
+        Assert.Multiple( () =>
+        {
+            Assert.That( copy,                              Is.EqualTo( error ) );
+            Assert.That( copy!.GetHashCode(),               Is.EqualTo( error.GetHashCode() ) );
+            Assert.That( new HashSet<Error> { error, copy }.Count, Is.EqualTo( 1 ) );
+        } );
+    }
+
+    [ Test ]
+    public void Error_Equality_ArgumentValuesCompareByTextForm()
+    {
+        var asInt  = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10 } };
+        var asLong = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10L } };
+        var asText = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = "10" } };
+        var other  = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 11 } };
+
+
+        Assert.Multiple( () =>
+        {
+            Assert.That( asLong, Is.EqualTo( asInt ) );
+            Assert.That( asText, Is.EqualTo( asInt ) );
+            Assert.That( other,  Is.Not.EqualTo( asInt ) );
+        } );
+    }
+
+    [ Test ]
+    public void Response_Serialize_OmitsComputedBooleans()
+    {
+        var json = JsonSerializer.Serialize( LayerResponse<int>.Failure( CommonErrors.NotFound ) );
+
+
+        Assert.Multiple( () =>
+        {
+            Assert.That( json, Does.Not.Contain( "IsFailureOrEmpty" ) );
+            Assert.That( json, Does.Not.Contain( "\"IsFailure\"" ) );
+        } );
+    }
+
+    [ Test ]
+    public void IsFailureOrEmpty_OnQueryableResult_IsFalseWithoutExecuting()
+        => Assert.That( LayerResponse<IQueryable<int>>.Success( new ThrowingQueryable() ).IsFailureOrEmpty, Is.False );
+
+
+    /// A queryable that fails the test if anything executes it.
+    private sealed class ThrowingQueryable : IQueryable<int>
+    {
+        public Type ElementType => typeof( int );
+
+        public Expression Expression => throw new InvalidOperationException( "A query must not run from a property." );
+
+        public IQueryProvider Provider => throw new InvalidOperationException( "A query must not run from a property." );
+
+
+        public IEnumerator<int> GetEnumerator() => throw new InvalidOperationException( "A query must not run from a property." );
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     [ Test ]

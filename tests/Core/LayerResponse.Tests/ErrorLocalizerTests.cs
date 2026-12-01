@@ -111,6 +111,19 @@ public class ErrorLocalizerTests
     }
 
     [ Test ]
+    public void Localize_RoundTrippedNumericArgument_FormatsWithCulture()
+    {
+        var error = new Error( "Ratio", "نسبة", "Ratio is {Ratio}" ) { Arguments = new Dictionary<string, object?> { [ "Ratio" ] = 1.5 } };
+        var copy  = JsonSerializer.Deserialize<Error>( JsonSerializer.Serialize( error ) );
+
+
+        var result = new ErrorLocalizer( [] ).Localize( copy!, Culture( "de-DE" ) );
+
+
+        Assert.That( result.Message, Is.EqualTo( "Ratio is 1,5" ) );
+    }
+
+    [ Test ]
     public void Localize_WithArguments_FillsKnownPlaceholdersOnly()
     {
         var error = new Error( "TooLong", "{Field} أطول من {Max}", "{Field} is longer than {Max} {Unit}" )
