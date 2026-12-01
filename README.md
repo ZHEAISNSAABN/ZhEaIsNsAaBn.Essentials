@@ -56,7 +56,8 @@ dotnet test ZhEaIsNsAaBn.Essentials.slnx
 the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev, UAT and Prod
 pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages, and publishes
 reports to <https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`, bare = Prod).
-nuget.org publishing on Prod is commented out in the workflow until 0.9.0 is ready to go public.
+Prod publishes to nuget.org via trusted publishing (OIDC, no stored API key) — the policy on
+nuget.org names this repo and `ci.yml`.
 
 ## SonarQube (local check before push)
 
@@ -98,19 +99,22 @@ from this repo's own source, `TargetFramework` net10.0), themed with the UiKit S
 and Prod runs to the Cloudflare Pages project `zheaisnsaabn-docs-layerresponse`. The hub
 (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
-**One-time setup still needed:** a Worker route for `hassanragai.dev/Documentations/*` to the
-`documentations-proxy` Worker (same pattern as the `uikit-proxy` Worker for `/uikit/`).
-Until that route exists, the site lives at <https://zheaisnsaabn-docs-layerresponse.pages.dev>.
+The `hassanragai.dev/Documentations/*` route on the `documentations-proxy` Worker exists
+(verified 2026-11-28) — the docs site serves at <https://hassanragai.dev/Documentations/LayerResponse/>.
 
 ## Repo settings
 
 Set on the repo (same pattern as Libraries / Sql) — all verified by the first Dev run, 2026-11-28:
 
 - **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`, `CLOUDFLARE_KV_DOCS_ID`
-- **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`
+- **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`,
+  `NUGET_USER` (the nuget.org profile name, for trusted publishing on Prod)
 - **Environment `reports`** (deployment branches: `Dev`, `UAT`, `Prod`): secret `CLOUDFLARE_API_TOKEN`
-- **Worker route** for `hassanragai.dev/Documentations/*` → `documentations-proxy`
-  (one-time manual setup, like `uikit-proxy`); until then the docs site is only on
-  <https://zheaisnsaabn-docs-layerresponse.pages.dev>
+- **nuget.org trusted publishing policy** (account `ZhEaIsNsAaBn` → Trusted Publishing): repository
+  owner `ZHEAISNSAABN`, repository `ZhEaIsNsAaBn.Essentials`, workflow file `ci.yml`. This repo is
+  private, so a new policy is temporarily active for 7 days until the first publish — create it right
+  before a Prod release.
 
-The only item still open is the Worker route above.
+Still open: the `NUGET_USER` secret and the nuget.org policy above (both needed before the first
+Prod run), and widening the `reports` environment's deployment branches to UAT + Prod if not done yet.
+The `hassanragai.dev/Documentations/*` Worker route exists (verified 2026-11-28).

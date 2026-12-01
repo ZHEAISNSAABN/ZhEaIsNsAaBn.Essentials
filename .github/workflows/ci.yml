@@ -18,7 +18,8 @@
 #   three; widen the environment's deployment branches before the first UAT/Prod run):
 #   secret CLOUDFLARE_API_TOKEN
 # - Secrets for publishing: NUGET_PRIVATE_FEED_URL, NUGET_PRIVATE_FEED_API_KEY
-#   (GitHub Packages, Dev/UAT). nuget.org publishing on Prod is commented out until 0.9.0 is ready.
+#   (GitHub Packages, Dev/UAT) and NUGET_USER (the nuget.org profile name, for trusted
+#   publishing on Prod — no stored nuget.org API key; see the publish job).
 name: CI
 
 on:
@@ -367,16 +368,19 @@ jobs:
             artifacts/packages/*.nupkg
             artifacts/packages/*.snupkg
 
-  # Pushes the packages build packed and uploaded. The only job with packages: write; runs only after a fully green build
-  # (tests and quality gate), so a red run never publishes.
+  # Pushes the packages build packed and uploaded. The only job with packages: write and id-token: write;
+  # runs only after a fully green build (tests and quality gate), so a red run never publishes.
+  # Dev/UAT go to GitHub Packages; Prod goes to nuget.org via trusted publishing (OIDC — no stored
+  # API key; the policy on nuget.org names this repo and this workflow file).
   publish:
     name: Publish packages
     needs: build
-    if: github.event_name == 'push' && (github.ref_name == 'Dev' || github.ref_name == 'UAT')
+    if: github.event_name == 'push' && (github.ref_name == 'Dev' || github.ref_name == 'UAT' || github.ref_name == 'Prod')
     runs-on: [ self-hosted, home ]
     timeout-minutes: 10
     permissions:
-      packages: write   # push to GitHub Packages
+      packages: write   # push to GitHub Packages (Dev/UAT)
+      id-token: write   # OIDC token for nuget.org trusted publishing (Prod)
     steps:
       - name: Download packages
         uses: actions/download-artifact@v8
@@ -390,20 +394,36 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Push to GitHub Packages (Dev, UAT)
+        if: github.ref_name == 'Dev' || github.ref_name == 'UAT'
         run: >
           dotnet nuget push "artifacts/packages/*.nupkg"
           --source "${{ secrets.NUGET_PRIVATE_FEED_URL }}"
           --api-key "${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}"
           --skip-duplicate
 
-      # - name: Push to nuget.org (Prod)
-      #   if: github.event_name == 'push' && github.ref_name == 'Prod'
-      #   run: >
-      #     dotnet nuget push "artifacts/packages/*.nupkg"
-      #     --source https://api.nuget.org/v3/index.json
-      #     --api-key "${{ secrets.NUGET_ORG_API_KEY }}"
-      #   (no --skip-duplicate: Prod packs only the changed package, whose new version the guard checked.
-      #    Uncomment when 0.9.0 is ready to go public.)
+      # nuget.org trusted publishing: the OIDC token this job can mint (id-token: write)
+      # is exchanged for a 1-hour API key, so no long-lived key is stored anywhere.
+      # The policy on nuget.org (account ZhEaIsNsAaBn → Trusted Publishing) must name
+      # repository owner ZHEAISNSAABN, repository ZhEaIsNsAaBn.Essentials, workflow file
+      # ci.yml. This repo is private, so a new policy is only temporarily active for
+      # 7 days until the first successful publish locks it in — create (or restart) it
+      # right before a Prod release.
+      - name: NuGet login (OIDC → temp API key)
+        if: github.ref_name == 'Prod'
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }} # nuget.org profile name (ZhEaIsNsAaBn), NOT the email
+
+      - name: Push to nuget.org (Prod)
+        if: github.ref_name == 'Prod'
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: >
+          dotnet nuget push "artifacts/packages/*.nupkg"
+          --source https://api.nuget.org/v3/index.json
+          --api-key "$NUGET_API_KEY"
+        # No --skip-duplicate: Prod packs only the changed package, whose new version the guard checked.
 
   # Reports: Cloudflare Pages project zheaisnsaabn-reports-essentials, production branch Dev, served at
   # https://hassanragai.dev/BuildReports/essentials/ by the build-report-proxy Worker (bare = Prod,

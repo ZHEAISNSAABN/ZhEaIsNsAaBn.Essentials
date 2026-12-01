@@ -155,3 +155,25 @@
   `tests/Directory.Build.targets` suppressing CA1707 for test projects only. The same failure exists
   in Libraries V1 (its Dev CI runs were failing on 2026-11-25 for the same reason) — that repo needs
   the same one-file fix, it is not fixed by this PR.
+
+## 9. nuget.org trusted publishing (2026-12-01, from Hassan)
+
+- **No stored nuget.org API key.** Prod publishes via trusted publishing (OIDC): the publish
+  job mints a GitHub OIDC token (`permissions: id-token: write`), `NuGet/login` (pinned by
+  SHA, v1) exchanges it for a 1-hour API key, and `dotnet nuget push` uses that key. The
+  earlier plan (a long-lived `NUGET_ORG_API_KEY` secret) is dropped.
+- **The policy lives on nuget.org** (account `ZhEaIsNsAaBn` → Trusted Publishing): repository
+  owner `ZHEAISNSAABN`, repository `ZhEaIsNsAaBn.Essentials`, workflow file `ci.yml`, no
+  environment (the publish job uses none). Scope it to the `ZhEaIsNsAaBn.*` packages.
+- **Private-repo caveat:** a new policy is only temporarily active for 7 days until the
+  first successful publish locks it in (NuGet needs the repo/owner IDs from the token).
+  Create (or restart) the policy right before a Prod release, not weeks ahead.
+- **GitHub side:** one new repo secret, `NUGET_USER` = the nuget.org profile name
+  (`ZhEaIsNsAaBn`, not the email). The publish job now also runs on Prod; the GitHub
+  Packages step is gated to Dev/UAT; the nuget.org push keeps no `--skip-duplicate`
+  (the Prod version guard already checked the version).
+- **Release order for 0.9.0:** merge the trusted-publishing PR → add `NUGET_USER` →
+  promote Dev → UAT → create Prod and promote UAT → Prod → create the nuget.org policy →
+  the Prod run packs plain `0.9.0`, pushes to nuget.org, and deploys the v0.9.0
+  reports/docs snapshots. The `reports` environment's deployment branches must include
+  UAT + Prod before those runs, or their deploys are blocked.
