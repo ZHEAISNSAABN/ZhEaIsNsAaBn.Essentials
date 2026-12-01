@@ -51,7 +51,7 @@ public class LayerResponseTests
     [ Test ]
     public void Failure_CopiesTheErrorList_SoLaterChangesDoNotLeak()
     {
-        var errors   = new List<Error> { CommonErrors.NotFound };
+        List<Error> errors = [ CommonErrors.NotFound ];
         var response = LayerResponse.Failure( errors );
 
 
@@ -94,7 +94,7 @@ public class LayerResponseTests
 
     [ Test ]
     public void Failure_WithNullEntry_ThrowsArgument()
-        => Assert.Throws<ArgumentException>( () => LayerResponse.Failure( new Error[] { null! } ) );
+        => Assert.Throws<ArgumentException>( () => LayerResponse.Failure( new List<Error> { null! } ) );
 
     [ Test ]
     public void Failure_FromNullResponse_ThrowsArgumentNull()
@@ -287,7 +287,7 @@ public class LayerResponseTests
         => Assert.Multiple( () =>
         {
             Assert.That( LayerResponse<IEnumerable<int>>.Success( Enumerable.Empty<int>().Where( x => x > 0 ) ).IsFailureOrEmpty, Is.True );
-            Assert.That( LayerResponse<IEnumerable<int>>.Success( new[] { 1 }.Where( x => x > 0 ) ).IsFailureOrEmpty,           Is.False );
+            Assert.That( LayerResponse<IEnumerable<int>>.Success( new List<int> { 1 }.Where( x => x > 0 ) ).IsFailureOrEmpty,           Is.False );
         } );
 
     [ Test ]
