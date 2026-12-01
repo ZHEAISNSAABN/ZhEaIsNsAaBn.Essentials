@@ -46,7 +46,7 @@ public class LayerResponseTests
 
     [ Test ]
     public void Failure_WithErrorNoneInList_Throws()
-        => Assert.Throws<InvalidOperationException>( () => LayerResponse.Failure( new List<Error> { CommonErrors.NotFound, Error.None } ) );
+        => Assert.Throws<InvalidOperationException>( () => LayerResponse.Failure( [ CommonErrors.NotFound, Error.None ] ) );
 
     [ Test ]
     public void Failure_CopiesTheErrorList_SoLaterChangesDoNotLeak()
@@ -94,7 +94,13 @@ public class LayerResponseTests
 
     [ Test ]
     public void Failure_WithNullEntry_ThrowsArgument()
-        => Assert.Throws<ArgumentException>( () => LayerResponse.Failure( new List<Error> { null! } ) );
+    {
+        List<Error> errors = [];
+        errors.Add( null! );
+
+
+        Assert.Throws<ArgumentException>( () => LayerResponse.Failure( errors ) );
+    }
 
     [ Test ]
     public void Failure_FromNullResponse_ThrowsArgumentNull()
@@ -287,7 +293,7 @@ public class LayerResponseTests
         => Assert.Multiple( () =>
         {
             Assert.That( LayerResponse<IEnumerable<int>>.Success( Enumerable.Empty<int>().Where( x => x > 0 ) ).IsFailureOrEmpty, Is.True );
-            Assert.That( LayerResponse<IEnumerable<int>>.Success( new List<int> { 1 }.Where( x => x > 0 ) ).IsFailureOrEmpty,           Is.False );
+            Assert.That( LayerResponse<IEnumerable<int>>.Success( Enumerable.Range( 1, 1 ).Where( x => x > 0 ) ).IsFailureOrEmpty,           Is.False );
         } );
 
     [ Test ]
