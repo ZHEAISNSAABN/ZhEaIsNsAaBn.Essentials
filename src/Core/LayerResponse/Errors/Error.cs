@@ -9,6 +9,8 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// A coded error carried by <see cref="LayerResponse"/>. <see cref="Code"/> is the stable key clients read; <see cref="Message"/> is
 /// English for developers and logs. Text for users comes from <see cref="LocalizedMessage"/>, which the API edge fills in the request's
 /// language (<see cref="IErrorLocalizer"/>). <see cref="Exception"/> and <see cref="AdditionalData"/> are kept for logs only.
+/// Two errors are equal when <see cref="Code"/>, <see cref="Type"/> and <see cref="Arguments"/> match; message text, severity,
+/// localization, exception and additional data do not take part, so a localized or round-tripped copy still equals the original.
 /// </summary>
 [ SuppressMessage( "Naming", "CA1716:Identifiers should not match keywords",
                    Justification = "Error is the house name for the result error type (STYLE_GUIDE §6); C# consumers only." ) ]
@@ -25,6 +27,7 @@ public sealed record Error
     /// <param name="severity">Severity. Default: <see cref="Severity.Medium"/>.</param>
     /// <param name="exception">The exception behind the error, if any. Never serialized.</param>
     /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="code"/>, <paramref name="messageAr"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
     public Error(
             string code,
             string messageAr,
@@ -43,6 +46,7 @@ public sealed record Error
     /// <param name="severity">Severity. Default: <see cref="Severity.Medium"/>.</param>
     /// <param name="exception">The exception behind the error, if any. Never serialized.</param>
     /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="code"/>, <paramref name="messageAr"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
     [ JsonConstructor ]
     public Error(
             string code,
@@ -54,6 +58,11 @@ public sealed record Error
             IReadOnlyDictionary<string, object>? additionalData = null
         )
     {
+        ArgumentNullException.ThrowIfNull( code );
+        ArgumentNullException.ThrowIfNull( messageAr );
+        ArgumentNullException.ThrowIfNull( message );
+
+
         Code           = code;
         Type           = type ?? "General";
         MessageAR      = messageAr;
@@ -72,7 +81,7 @@ public sealed record Error
 
     /// <summary>
     /// Arabic message. <b>Transitional:</b> <see cref="ErrorLocalizer"/> uses it as the <c>ar</c> text when no resource has one. It is
-    /// removed once every error catalog ships its own <c>.resx</c> files (before the first release).
+    /// removed once every error catalog ships its own <c>.resx</c> files.
     /// </summary>
     public string MessageAR { get; init; }
 
@@ -112,8 +121,71 @@ public sealed record Error
     /// <param name="exception">The exception that was caught.</param>
     /// <param name="additionalData">Extra values for logs, if any.</param>
     /// <returns>An error with code <c>Unknown</c> and <see cref="Severity.Unknown"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
     public static Error Unknown( Exception exception, IReadOnlyDictionary<string, object>? additionalData = null )
-        => new( nameof( Unknown ), string.Empty, "حدث خطأ غير معروف", "An unknown error occurred", Severity.Unknown, exception, additionalData );
+    {
+        ArgumentNullException.ThrowIfNull( exception );
+
+
+        return new( nameof( Unknown ), null, "حدث خطأ غير معروف", "An unknown error occurred", Severity.Unknown, exception, additionalData );
+    }
+
+
+    /// <summary>Whether <paramref name="other"/> is the same error: same <see cref="Code"/>, <see cref="Type"/> and <see cref="Arguments"/>.</summary>
+    /// <param name="other">The error to compare with.</param>
+    /// <returns><see langword="true"/> when code, type and arguments match.</returns>
+    public bool Equals( Error? other )
+        => other is not null
+           && Code == other.Code
+           && Type == other.Type
+           && ArgumentsEqual( Arguments, other.Arguments );
+
+    /// <summary>The hash of <see cref="Code"/>, <see cref="Type"/> and <see cref="Arguments"/>.</summary>
+    /// <returns>The hash code.</returns>
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add( Code );
+        hash.Add( Type );
+
+
+        if ( Arguments is { Count: > 0 } )
+        {
+            // Order-insensitive: XOR of per-entry hashes, so entry order does not matter.
+            var argumentsHash = 0;
+
+
+            foreach ( var ( key, value ) in Arguments ) { argumentsHash ^= HashCode.Combine( key, value ); }
+
+
+            hash.Add( argumentsHash );
+        }
+
+
+        return hash.ToHashCode();
+    }
+
+
+    private static bool ArgumentsEqual( IReadOnlyDictionary<string, object?>? left, IReadOnlyDictionary<string, object?>? right )
+    {
+        if ( ReferenceEquals( left, right ) ) { return true; }
+
+
+        // No arguments and an empty set of arguments mean the same thing.
+        if ( left is null || right is null ) { return ( left is null || left.Count == 0 ) && ( right is null || right.Count == 0 ); }
+
+
+        if ( left.Count != right.Count ) { return false; }
+
+
+        foreach ( var ( key, value ) in left )
+        {
+            if ( !right.TryGetValue( key, out var other ) || !Equals( value, other ) ) { return false; }
+        }
+
+
+        return true;
+    }
 
     /// <summary>Splits the error into its parts.</summary>
     /// <param name="code">Receives <see cref="Code"/>.</param>

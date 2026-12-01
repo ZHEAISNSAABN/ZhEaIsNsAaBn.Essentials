@@ -1,3 +1,8 @@
+#region Usings
+using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
+#endregion
+
 namespace ZhEaIsNsAaBn.Utilities;
 
 /// <summary>
@@ -6,12 +11,19 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// </summary>
 public class LayerResponse
 {
+    private static readonly ReadOnlyCollection<Error> EmptyErrors = new( [] );
+
+
     /// <summary>Creates a response from one error.</summary>
     /// <param name="isSuccess">Whether the operation succeeded.</param>
     /// <param name="error"><see cref="Error.None"/> on success; a real error on failure.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Success with a real error, or failure with <see cref="Error.None"/>.</exception>
     protected LayerResponse( bool isSuccess, Error error )
     {
+        ArgumentNullException.ThrowIfNull( error );
+
+
         if ( isSuccess && error != Error.None ) { throw new InvalidOperationException( "A successful response can't carry an error." ); }
 
 
@@ -19,31 +31,46 @@ public class LayerResponse
 
 
         IsSuccess = isSuccess;
-        Errors    = isSuccess ? [] : [ error ];
+        Errors    = isSuccess ? EmptyErrors : new ReadOnlyCollection<Error>( [ error ] );
     }
 
-    /// <summary>Creates a response from a list of errors.</summary>
+    /// <summary>Creates a response from a list of errors. The list is copied; later changes to it do not affect the response.</summary>
     /// <param name="isSuccess">Whether the operation succeeded.</param>
     /// <param name="errors">Empty or <see langword="null"/> on success; at least one real error on failure.</param>
+    /// <exception cref="ArgumentNullException">Failure with <paramref name="errors"/> <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="errors"/> contains a <see langword="null"/> error.</exception>
     /// <exception cref="InvalidOperationException">Success with errors, or failure with no real error.</exception>
-    protected LayerResponse( bool isSuccess, List<Error>? errors = null )
+    [ JsonConstructor ]
+    public LayerResponse( bool isSuccess, IReadOnlyList<Error>? errors = null )
     {
         if ( isSuccess && errors?.Count > 0 ) { throw new InvalidOperationException( "A successful response can't carry errors." ); }
 
 
-        if ( !isSuccess && ( errors is null || errors.Count == 0 || errors.Exists( e => e == Error.None ) ) )
+        if ( !isSuccess )
         {
-            throw new InvalidOperationException( "A failed response needs at least one real error." );
+            ArgumentNullException.ThrowIfNull( errors );
+
+
+            if ( errors.Count == 0 ) { throw new InvalidOperationException( "A failed response needs at least one real error." ); }
+
+
+            foreach ( var error in errors )
+            {
+                if ( error is null ) { throw new ArgumentException( "The error list contains a null error.", nameof( errors ) ); }
+
+
+                if ( error == Error.None ) { throw new InvalidOperationException( "A failed response needs at least one real error." ); }
+            }
         }
 
 
         IsSuccess = isSuccess;
-        Errors    = errors ?? [];
+        Errors    = errors is null || errors.Count == 0 ? EmptyErrors : new ReadOnlyCollection<Error>( [ ..errors ] );
     }
 
 
-    /// <summary>The errors. Empty on success.</summary>
-    public List<Error> Errors { get; }
+    /// <summary>The errors. Empty on success. Read-only; the response owns its copy.</summary>
+    public IReadOnlyList<Error> Errors { get; }
 
     /// <summary>Whether the operation succeeded.</summary>
     public bool IsSuccess { get; }
@@ -55,12 +82,17 @@ public class LayerResponse
     /// <summary>Creates a failed response.</summary>
     /// <param name="error">The error.</param>
     /// <returns>A failed response.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
     public static LayerResponse Failure( Error error ) => new( false, error );
 
-    /// <summary>Creates a failed response.</summary>
-    /// <param name="errors">The errors; at least one.</param>
+    /// <summary>Creates a failed response. The list is copied.</summary>
+    /// <param name="errors">The errors; at least one real error.</param>
     /// <returns>A failed response.</returns>
-    public static LayerResponse Failure( List<Error> errors ) => new( false, errors );
+    /// <exception cref="ArgumentNullException"><paramref name="errors"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="errors"/> contains a <see langword="null"/> error.</exception>
+    /// <exception cref="InvalidOperationException"><paramref name="errors"/> is empty or contains <see cref="Error.None"/>.</exception>
+    public static LayerResponse Failure( IReadOnlyList<Error> errors ) => new( false, errors );
 
     /// <summary>Creates a successful response.</summary>
     /// <returns>A successful response.</returns>
@@ -70,23 +102,30 @@ public class LayerResponse
     /// <typeparam name="TResult">The value type of the new response.</typeparam>
     /// <param name="result">The response to copy.</param>
     /// <returns>Success, or failure with the same errors.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="result"/> is <see langword="null"/>.</exception>
     public static LayerResponse<TResult> ToLayerResponse< TResult >( LayerResponse result )
-        => result.IsSuccess ? LayerResponse<TResult>.Success() : LayerResponse<TResult>.Failure( result.Errors );
+    {
+        ArgumentNullException.ThrowIfNull( result );
+
+
+        return result.IsSuccess ? LayerResponse<TResult>.Success() : LayerResponse<TResult>.Failure( result.Errors );
+    }
 
 
     /// <summary>Wraps an error as a failed response.</summary>
     /// <param name="error">The error.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
     public static implicit operator LayerResponse( Error error ) => Failure( error );
-
-    /// <summary>Wraps errors as a failed response.</summary>
-    /// <param name="errors">The errors; at least one.</param>
-    public static implicit operator LayerResponse( List<Error> errors ) => Failure( errors );
 
     /// <summary>Gets the first error, or <see cref="Error.None"/> on success.</summary>
     /// <param name="response">The response.</param>
-    public static implicit operator Error( LayerResponse response ) => response.Errors.FirstOrDefault() ?? Error.None;
+    /// <exception cref="ArgumentNullException"><paramref name="response"/> is <see langword="null"/>.</exception>
+    public static implicit operator Error( LayerResponse response )
+    {
+        ArgumentNullException.ThrowIfNull( response );
 
-    /// <summary>Gets the errors.</summary>
-    /// <param name="response">The response.</param>
-    public static implicit operator List<Error>( LayerResponse response ) => response.Errors;
+
+        return response.Errors.Count > 0 ? response.Errors[ 0 ] : Error.None;
+    }
 }

@@ -177,3 +177,43 @@
   the Prod run packs plain `0.9.0`, pushes to nuget.org, and deploys the v0.9.0
   reports/docs snapshots. The `reports` environment's deployment branches must include
   UAT + Prod before those runs, or their deploys are blocked.
+
+## 10. LayerResponse pre-publish review fixes (2026-12-01, from Hassan)
+
+A full review of `ZhEaIsNsAaBn.LayerResponse` 0.9.0 before its first nuget.org publish (0 BLOCKER,
+4 HIGH, 2 MEDIUM, 3 LOW, 3 nitpicks — every finding verified by running the code) was fixed in one
+PR, before anything is public, so the breaking changes below are free:
+
+- **`Errors` is read-only and owned by the response.** It was a mutable `List<Error>` shared with
+  the caller (`failed.Errors.Clear()` broke the success/failure rule). Now `IReadOnlyList<Error>`,
+  copied in the constructor; `Failure` accepts any `IReadOnlyList<Error>`. The implicit conversions
+  to and from `List<Error>` are gone (C# forbids conversion operators to or from an interface, and
+  keeping the `List` in-operator made `Failure(list)` ambiguous) — propagate with
+  `Failure(response)` or `Failure(errors)`.
+- **No implicit conversion from a response to its value.** `int total = failedResponse;` silently
+  gave `0`. The value is read with `TryGetResult( out var value )` or by deconstruction
+  (`var ( ok, value, errors ) = response;`) — no exceptions, and the failure cannot be lost. The
+  in-conversions (`return value;`, `return error;`, `return ex;`) stay.
+- **`IsFailureOrEmpty` counts only "no value".** It missed empty `HashSet`s, LINQ iterators and
+  `""` (only the non-generic `ICollection` was checked) and counted `0`/`false` as empty. Now:
+  failure, `null`, an empty string, or an empty collection/sequence. `0` and `false` are real
+  answers (Hassan's call, 2026-12-01).
+- **`Error` equality is by identity, not by text.** Record equality compared every field
+  (`AdditionalData` by reference), so identical errors were unequal and a JSON round-trip broke
+  equality. Two errors are now equal when `Code`, `Type` and `Arguments` match; message text,
+  severity, localization, exception and additional data do not take part.
+- **Real bilingual text in `CommonErrors`.** `NotFound` carried the text `"NotFound"` in both
+  languages and the Arabic fallback returned English tagged as Arabic. `NotFound`,
+  `OperationHasBeenCanceled` and `Undocumented` (renamed from `UNDOCUMENTED`) now carry real
+  Arabic and English sentences, all with `Type` `General`. `CommonErrors.UnknownError` is gone —
+  there is one unknown error, `Error.Unknown( exception )`, whose `Type` is now `General` (it was
+  the empty string).
+- **Nulls fail loudly.** `Failure( (Error)null! )` used to store a null error; lists with null
+  entries passed; `ToLayerResponse(null)` and `Failure((LayerResponse)null)` threw
+  `NullReferenceException`. All entry points now guard with `ArgumentNullException` /
+  `ArgumentException`, and every factory and operator documents its exceptions (`<exception>`).
+- **Responses round-trip through JSON.** Deserialization used to throw `NotSupportedException`
+  (no constructor STJ could use). Both response types now have a `[JsonConstructor]` that
+  re-checks the invariants, so invalid wire data is rejected on read.
+- **Severity hardening:** `Severity.Value` is get-only (a `with { Value = "Banana" }` copy used
+  to be possible), and the JSON reader matches names case-insensitively (`"high"` → `High`).
