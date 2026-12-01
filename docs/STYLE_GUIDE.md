@@ -51,8 +51,19 @@ New packages use a namespace that matches their package name, unless the same hi
 
 - Every fallible call returns `LayerResponse` / `LayerResponse<T>` — never a bare value, never `null`, never an
   exception for an expected failure.
-- `Errors` is never `null` and is **empty on success**.
+- `Errors` is never `null` and is **empty on success**. It is an `IReadOnlyList<Error>`; the response owns its
+  copy, so mutating the list a failure was built from cannot change the response, and a success cannot be given
+  an error after the fact.
 - Static factories on `LayerResponse<TResult>` (`Success`, `Failure`) are the house pattern (CA1000 exception).
+  `Failure` takes any `IReadOnlyList<Error>` (a `List<Error>`, an array, another response's `Errors`).
+- Reading the value: `TryGetResult( out var value )` or deconstruction — `var ( ok, value, errors ) = response;`.
+  There is **no implicit conversion from a response to its value**: a failed response read as a value would
+  silently become `default`, so the failure must stay visible. The in-conversions stay (`return value;`,
+  `return error;`, `return ex;`), as does the conversion to the first `Error`.
+- `IsFailureOrEmpty` means failure, or success with **no value**: `null`, an empty string, or an empty
+  collection/sequence. A default value such as `0` or `false` is a real answer and does **not** count as empty.
+- A response round-trips through JSON: both response types have a `[JsonConstructor]` that re-checks the
+  invariants, so invalid wire data (success with errors, a failure with none) is rejected on read.
 - There is **no paused state** in 0.9.0: `LayerResponseAsync` / `LayerResponseAsync<T>` and their `Pause()`
   factories were removed (deferred, see `docs/AGREED_DECISIONS.md`). Do not re-add them without a decision.
 
@@ -60,14 +71,20 @@ New packages use a namespace that matches their package name, unless the same hi
 
 - `Error` is a sealed record: `Code` (stable key clients read), `Type`, `Message` (English, for developers),
   `MessageAR` (transitional — removed once every error catalog ships `.resx` files), `Severity`, `Arguments`.
+- Two errors are equal when `Code`, `Type` and `Arguments` match — message text, severity, localization,
+  exception and additional data do not take part, so a localized or JSON-round-tripped copy still equals the
+  original, and a `HashSet<Error>` dedups. `null` arguments and an empty argument set mean the same thing.
 - `Exception` and `AdditionalData` are **never serialized** — logs only.
-- `CommonErrors` holds the predefined catalog: `NotFound`, `OperationHasBeenCanceled`, `UNDOCUMENTED`, `UnknownError`.
+- `CommonErrors` holds the predefined catalog: `NotFound`, `OperationHasBeenCanceled`, `Undocumented` — each
+  with real Arabic and English text and `Type` `General`. There is exactly one "unknown" error:
+  `Error.Unknown( exception )`, code `Unknown`.
 
 ## 5. JSON
 
 - `Severity` serializes as a **plain string** (`"Severity":"High"`), not an object (`{"Value":"High"}`).
   It is a single-value record, so the default serializer shape is wrong for clients; see
-  `Severity.SeverityJsonConverter`. `Unknown` writes as `"Unknown"` and reads back from `"Unknown"` or `""`.
+  `Severity.SeverityJsonConverter`. `Unknown` writes as `"Unknown"` and reads back from `"Unknown"` or `""`;
+  names match case-insensitively (`"high"` reads as `High`).
 - `LocalizedMessage` serializes as an object (`Locale` + `Message`) — it has two fields, so the object shape is right.
 - `NotifyMode` / `NotifyPriority` are enums and serialize as numbers; their numeric values are frozen
   (old indexes) — never renumber them.
@@ -116,7 +133,9 @@ already a branch.
 `.github/workflows/ci.yml` builds and tests the whole solution on every push / PR, runs the SonarQube
 analysis and quality gate on Dev pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages,
 and publishes reports to `https://hassanragai.dev/BuildReports/essentials/` (slug `essentials`).
-nuget.org publishing on Prod is commented out in the workflow until the first public release is ready.
+Prod publishes to nuget.org through **trusted publishing** (OIDC): the workflow logs in with `NuGet/login`
+(`id-token: write`, `NUGET_USER` secret) and pushes with the short-lived key — no stored nuget.org API key
+(see `docs/AGREED_DECISIONS.md` §9).
 
 ## 12. SonarQube
 

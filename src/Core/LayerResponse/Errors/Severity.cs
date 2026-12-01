@@ -9,7 +9,7 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// <remarks>
 /// JSON: a plain string, e.g. <c>"High"</c> — not <c>{"Value":"High"}</c> (the default for a
 /// single-property record). <see cref="Unknown"/> writes as <c>"Unknown"</c> and reads back from
-/// <c>"Unknown"</c> or <c>""</c>; its in-memory <see cref="Value"/> stays an empty string.
+/// <c>"Unknown"</c> or <c>""</c>; names match case-insensitively. Its in-memory <see cref="Value"/> stays an empty string.
 /// </remarks>
 [ JsonConverter( typeof( SeverityJsonConverter ) ) ]
 public sealed record Severity
@@ -31,7 +31,7 @@ public sealed record Severity
 
 
     /// <summary>The severity name: <c>High</c>, <c>Medium</c>, <c>Low</c>, or empty for <see cref="Unknown"/>.</summary>
-    public string Value { get; init; }
+    public string Value { get; }
 
 
     /// <summary>Gets the severity name.</summary>
@@ -46,7 +46,7 @@ public sealed record Severity
         /// <param name="reader">The JSON reader, positioned on the severity value.</param>
         /// <param name="typeToConvert">Always <see cref="Severity"/>.</param>
         /// <param name="options">The serializer options.</param>
-        /// <returns>The matching severity; <see cref="Unknown"/> for <c>null</c>, <c>""</c> or <c>"Unknown"</c>.</returns>
+        /// <returns>The matching severity; <see cref="Unknown"/> for <c>null</c>, <c>""</c> or <c>"Unknown"</c>. Names match case-insensitively.</returns>
         /// <exception cref="JsonException">The JSON value is not a string.</exception>
         public override Severity? Read( ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options )
         {
@@ -57,14 +57,22 @@ public sealed record Severity
                 throw new JsonException( "Severity must be a JSON string, e.g. \"High\"." );
             }
 
-            return reader.GetString() switch
-            {
-                nameof( High )                 => High,
-                nameof( Medium )               => Medium,
-                nameof( Low )                  => Low,
-                nameof( Unknown ) or "" or null => Unknown,
-                var other                      => new Severity( other ),
-            };
+            var text = reader.GetString();
+
+
+            if ( string.IsNullOrEmpty( text ) || string.Equals( text, nameof( Unknown ), StringComparison.OrdinalIgnoreCase ) ) { return Unknown; }
+
+
+            if ( string.Equals( text, nameof( High ), StringComparison.OrdinalIgnoreCase ) ) { return High; }
+
+
+            if ( string.Equals( text, nameof( Medium ), StringComparison.OrdinalIgnoreCase ) ) { return Medium; }
+
+
+            if ( string.Equals( text, nameof( Low ), StringComparison.OrdinalIgnoreCase ) ) { return Low; }
+
+
+            return new Severity( text );
         }
 
         /// <summary>Writes a severity as a plain JSON string.</summary>
