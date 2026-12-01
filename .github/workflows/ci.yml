@@ -395,10 +395,13 @@ jobs:
 
       - name: Push to GitHub Packages (Dev, UAT)
         if: github.ref_name == 'Dev' || github.ref_name == 'UAT'
+        env:
+          NUGET_PRIVATE_FEED_URL: ${{ secrets.NUGET_PRIVATE_FEED_URL }}
+          NUGET_PRIVATE_FEED_API_KEY: ${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}
         run: >
           dotnet nuget push "artifacts/packages/*.nupkg"
-          --source "${{ secrets.NUGET_PRIVATE_FEED_URL }}"
-          --api-key "${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}"
+          --source "$NUGET_PRIVATE_FEED_URL"
+          --api-key "$NUGET_PRIVATE_FEED_API_KEY"
           --skip-duplicate
 
       # nuget.org trusted publishing: the OIDC token this job can mint (id-token: write)

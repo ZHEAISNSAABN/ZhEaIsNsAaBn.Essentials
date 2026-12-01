@@ -46,7 +46,7 @@ public class LayerResponseTests
 
     [ Test ]
     public void Failure_WithErrorNoneInList_Throws()
-        => Assert.Throws<InvalidOperationException>( () => LayerResponse.Failure( new[] { CommonErrors.NotFound, Error.None } ) );
+        => Assert.Throws<InvalidOperationException>( () => LayerResponse.Failure( new List<Error> { CommonErrors.NotFound, Error.None } ) );
 
     [ Test ]
     public void Failure_CopiesTheErrorList_SoLaterChangesDoNotLeak()
@@ -103,6 +103,64 @@ public class LayerResponseTests
     [ Test ]
     public void ToLayerResponse_WithNull_ThrowsArgumentNull()
         => Assert.Throws<ArgumentNullException>( () => LayerResponse.ToLayerResponse<int>( null! ) );
+
+    [ Test ]
+    public void ToLayerResponse_CopiesSuccessAndFailure()
+        => Assert.Multiple( () =>
+        {
+            Assert.That( LayerResponse.ToLayerResponse<int>( LayerResponse.Success() ).IsSuccess, Is.True );
+            Assert.That( LayerResponse.ToLayerResponse<int>( LayerResponse.Failure( CommonErrors.NotFound ) ).Errors[ 0 ].Code, Is.EqualTo( "NotFound" ) );
+        } );
+
+    [ Test ]
+    public void Failure_FromTypedResponse_KeepsErrors()
+    {
+        var source   = LayerResponse<string>.Failure( CommonErrors.NotFound );
+        var response = LayerResponse<int>.Failure( source );
+
+
+        Assert.Multiple( () =>
+        {
+            Assert.That( response.IsFailure,       Is.True );
+            Assert.That( response.Errors[ 0 ].Code, Is.EqualTo( "NotFound" ) );
+        } );
+    }
+
+    [ Test ]
+    public void Failure_FromNullTypedResponse_ThrowsArgumentNull()
+        => Assert.Throws<ArgumentNullException>( () => LayerResponse<int>.Failure( (LayerResponse<string>)null! ) );
+
+    [ Test ]
+    public void Generic_ToLayerResponse_CopiesSuccessAndFailure()
+        => Assert.Multiple( () =>
+        {
+            Assert.That( LayerResponse<int>.ToLayerResponse<string>( LayerResponse.Success() ).IsSuccess, Is.True );
+            Assert.That( LayerResponse<int>.ToLayerResponse<string>( LayerResponse.Failure( CommonErrors.NotFound ) ).IsFailure, Is.True );
+            Assert.That( LayerResponse<int>.ToLayerResponse( LayerResponse.Success() ).IsSuccess, Is.True );
+            Assert.That( LayerResponse<int>.ToLayerResponse( LayerResponse.Failure( CommonErrors.NotFound ) ).IsFailure, Is.True );
+        } );
+
+    [ Test ]
+    public void Generic_ToLayerResponse_WithNull_ThrowsArgumentNull()
+        => Assert.Multiple( () =>
+        {
+            Assert.Throws<ArgumentNullException>( () => LayerResponse<int>.ToLayerResponse<string>( null! ) );
+            Assert.Throws<ArgumentNullException>( () => LayerResponse<int>.ToLayerResponse( null! ) );
+        } );
+
+    [ Test ]
+    public void Generic_ImplicitFromError_IsFailureWithThatError()
+    {
+        LayerResponse<int> response = CommonErrors.NotFound;
+
+
+        Assert.Multiple( () =>
+        {
+            Assert.That( response.IsFailure, Is.True );
+            Assert.That( (Error)response,    Is.EqualTo( CommonErrors.NotFound ) );
+            Assert.That( (Error)LayerResponse<int>.Success( 1 ), Is.EqualTo( Error.None ) );
+        } );
+    }
 
     [ Test ]
     public void Generic_ImplicitFromValue_IsSuccessWithResult()
@@ -243,6 +301,14 @@ public class LayerResponseTests
     [ Test ]
     public void Error_WithNullCode_ThrowsArgumentNull()
         => Assert.Throws<ArgumentNullException>( () => new Error( null!, "رسالة", "Message" ) );
+
+    [ Test ]
+    public void Error_WithNullMessage_ThrowsArgumentNull()
+        => Assert.Multiple( () =>
+        {
+            Assert.Throws<ArgumentNullException>( () => new Error( "Code1", null!, "Message" ) );
+            Assert.Throws<ArgumentNullException>( () => new Error( "Code1", "رسالة", null! ) );
+        } );
 
     [ Test ]
     public void ErrorUnknown_WithNullException_ThrowsArgumentNull()
@@ -413,6 +479,14 @@ public class LayerResponseTests
 
         Assert.That( JsonSerializer.Deserialize<Error>( json )!.Severity, Is.EqualTo( Severity.High ) );
     }
+
+    [ Test ]
+    public void Severity_Deserializes_LowAndUnknownNames()
+        => Assert.Multiple( () =>
+        {
+            Assert.That( JsonSerializer.Deserialize<Error>( """{"Code":"C","Type":"T","MessageAR":"a","Message":"b","Severity":"low"}""" )!.Severity, Is.EqualTo( Severity.Low ) );
+            Assert.That( JsonSerializer.Deserialize<Error>( """{"Code":"C","Type":"T","MessageAR":"a","Message":"b","Severity":"Banana"}""" )!.Severity.Value, Is.EqualTo( "Banana" ) );
+        } );
 
     [ Test ]
     public void Response_JsonRoundTrip_Success_KeepsResult()
