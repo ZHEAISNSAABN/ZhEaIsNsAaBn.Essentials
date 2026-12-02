@@ -1,5 +1,6 @@
 #region Usings
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 #endregion
 
@@ -90,8 +91,15 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
         => value switch
                {
                    null              => string.Empty,
-                   IFormattable text => text.ToString( null, culture ),
-                   _                 => value.ToString() ?? string.Empty
+                   // A value read back from JSON arrives as a JsonElement, which is not IFormattable;
+                   // unwrap it so numbers still get the wanted culture's formatting.
+                   JsonElement { ValueKind: JsonValueKind.String } e => e.GetString() ?? string.Empty,
+                   JsonElement { ValueKind: JsonValueKind.Number } e => e.TryGetDecimal( out var number ) ? number.ToString( null, culture ) : e.GetRawText(),
+                   JsonElement { ValueKind: JsonValueKind.True }     => true.ToString(),
+                   JsonElement { ValueKind: JsonValueKind.False }    => false.ToString(),
+                   JsonElement e                                     => e.GetRawText(),
+                   IFormattable text                                 => text.ToString( null, culture ),
+                   _                                                 => value.ToString() ?? string.Empty
                };
 
 

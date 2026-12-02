@@ -217,3 +217,32 @@ PR, before anything is public, so the breaking changes below are free:
   re-checks the invariants, so invalid wire data is rejected on read.
 - **Severity hardening:** `Severity.Value` is get-only (a `with { Value = "Banana" }` copy used
   to be possible), and the JSON reader matches names case-insensitively (`"high"` -> `High`).
+
+## 11. Second pre-publish review round (2026-12-01, from Hassan)
+
+A review of the S10 fixes themselves (0 BLOCKER, 0 HIGH, 2 MEDIUM, 2 LOW, 2 nitpicks - both MEDIUMs
+verified by running the code) found two problems the fixes had introduced, fixed before the Prod
+promotion because equality semantics cannot change after 0.9.0:
+
+- **Argument equality survives JSON.** A round-trip turns `Arguments` values into `JsonElement`s, so
+  an error with arguments no longer equalled itself (`Equals("Email", JsonElement)` is false) and
+  its numbers lost culture formatting in the localizer. Argument values now compare and hash by
+  their invariant text form - the text they render as - so `10`, `10L` and `"10"` are the same
+  argument; `ErrorLocalizer` unwraps `JsonElement` values before formatting. Pinned by a round-trip
+  test with string/int/double/bool arguments and a de-DE formatting test.
+- **Serializing a response must not run the empty check.** STJ writes computed getters, so every
+  serialized response ran `IsFailureOrEmpty` - enumerating a lazy `Result` (and potentially running
+  an `IQueryable`) before the serializer enumerated it again. `IsFailure` and `IsFailureOrEmpty` are
+  `[JsonIgnore]`, and `IsFailureOrEmpty` never executes an `IQueryable` (it counts as not empty).
+- **The JSON constructors are `protected` again.** Making them public had widened the API
+  (`new LayerResponse(true)` as a second way in). `[JsonConstructor]` works on non-public
+  constructors on both targets (verified on net8.0 and net10.0), so the factories stay the only
+  public way to create a response.
+- **A Prod publish needs a human approval.** The publish job split in two: `publish` (Dev/UAT ->
+  GitHub Packages, unchanged) and `publish-nuget` (Prod only, `environment: nuget-org`). The
+  environment requires Hassan's approval before the job runs, and the nuget.org trusted-publishing
+  policy must name the `nuget-org` environment - Hassan's two setup steps before the first Prod
+  run: create the environment with himself as required reviewer (the PAT cannot: 403, no
+  Administration permission), and add the environment to the policy scope on nuget.org.
+- Nitpicks: `EmptyErrors` renamed `_emptyErrors` (the `.editorconfig` private-static rule); the
+  CHANGELOG's breaking bullets moved under "Migrating from the earlier private package".

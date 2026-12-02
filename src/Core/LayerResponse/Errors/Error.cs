@@ -1,5 +1,7 @@
 #region Usings
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 #endregion
 
@@ -11,6 +13,8 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// language (<see cref="IErrorLocalizer"/>). <see cref="Exception"/> and <see cref="AdditionalData"/> are kept for logs only.
 /// Two errors are equal when <see cref="Code"/>, <see cref="Type"/> and <see cref="Arguments"/> match; message text, severity,
 /// localization, exception and additional data do not take part, so a localized or round-tripped copy still equals the original.
+/// Argument values compare by their invariant text form — the text they render as — so <c>10</c>, <c>10L</c> and <c>"10"</c> are the
+/// same argument, and a value read back from JSON (a <see cref="JsonElement"/>) matches the value that was written.
 /// </summary>
 [ SuppressMessage( "Naming", "CA1716:Identifiers should not match keywords",
                    Justification = "Error is the house name for the result error type (STYLE_GUIDE §6); C# consumers only." ) ]
@@ -155,7 +159,7 @@ public sealed record Error
             var argumentsHash = 0;
 
 
-            foreach ( var ( key, value ) in Arguments ) { argumentsHash ^= HashCode.Combine( key, value ); }
+            foreach ( var ( key, value ) in Arguments ) { argumentsHash ^= HashCode.Combine( key, Normalize( value ) ); }
 
 
             hash.Add( argumentsHash );
@@ -180,12 +184,26 @@ public sealed record Error
 
         foreach ( var ( key, value ) in left )
         {
-            if ( !right.TryGetValue( key, out var other ) || !Equals( value, other ) ) { return false; }
+            if ( !right.TryGetValue( key, out var other ) || !string.Equals( Normalize( value ), Normalize( other ), StringComparison.Ordinal ) ) { return false; }
         }
 
 
         return true;
     }
+
+
+    /// The invariant text form of an argument value: what it renders as, whichever type carries it.
+    /// A JSON round-trip turns values into <see cref="JsonElement"/>s, so both sides go through here.
+    private static string? Normalize( object? value ) => value switch
+    {
+        null                                              => null,
+        string text                                       => text,
+        bool flag                                         => flag ? "true" : "false",
+        JsonElement { ValueKind: JsonValueKind.String } e => e.GetString(),
+        JsonElement e                                     => e.GetRawText(),
+        IFormattable formattable                          => formattable.ToString( null, CultureInfo.InvariantCulture ),
+        _                                                 => value.ToString()
+    };
 
     /// <summary>Splits the error into its parts.</summary>
     /// <param name="code">Receives <see cref="Code"/>.</param>
