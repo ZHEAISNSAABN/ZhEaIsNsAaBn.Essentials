@@ -1,6 +1,6 @@
 # ZhEaIsNsAaBn.Essentials - Style Guide
 
-This project adopts the Generalized Style Guide v1.5. Project rules below
+This project adopts the Generalized Style Guide v2.0. Project rules below
 are this repo's facts and local decisions; override and bypass tags live in
 "Generalized guide overrides" and nowhere else. Enforcement: editorconfig
 pack severities in `.editorconfig` (tests relaxations in
@@ -12,9 +12,9 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 
 ## Generalized guide overrides
 
-- OVERRIDE SG-FMT-15: Arabic localized error messages stay inline in the error catalog and its tests (scope: src/Core/LayerResponse/Errors/**, tests/**) — the Arabic catalog is product data (MessageAR); a .resx migration is tracked as future work, and zh.json chars_allow mirrors this scope.
-- OVERRIDE SG-DEP-03: Microsoft.SourceLink.GitHub stays on the SDK-coupled 10.0.403 line despite 63 open PRs — the version follows the .NET SDK servicing line, not the standalone latest.
-- decision: NUnit3TestAdapter 4.6.0 has 1 recent unreplied issue (SG-DEP-03); bump evaluated with the NUnit 5 move - review: 2027-03-01
+- OVERRIDE ST-FMT-15: Arabic localized error messages stay inline in the error catalog and its tests (scope: src/Core/LayerResponse/Errors/**, tests/**) — the Arabic catalog is product data (MessageAR); a .resx migration is tracked as future work, and zh.json chars_allow mirrors this scope.
+- OVERRIDE ST-DEP-03: Microsoft.SourceLink.GitHub stays on the SDK-coupled 10.0.403 line despite 63 open PRs — the version follows the .NET SDK servicing line, not the standalone latest.
+- decision: NUnit3TestAdapter 4.6.0 has 1 recent unreplied issue (ST-DEP-03); bump evaluated with the NUnit 5 move - review: 2027-03-01
 - Local pins kept from before adoption: S101 and S1135 severities are `none` in `.editorconfig` (TODO tracking is handled by the Sonar multicriteria ignore in CI); the Sonar server profile still analyses both.
 - Multi-target `net8.0;net10.0` stays until no consuming app is on .NET 8 (project fact below); the generalized guide's net10 default applies to new packages.
 
