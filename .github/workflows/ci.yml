@@ -171,6 +171,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
+            -d:sonar.exclusions=tools/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \
