@@ -1,8 +1,8 @@
 <Project>
 
-  <!-- Test method names use the Given_When_Then style with underscores (STYLE_GUIDE §8),
+  <!-- Test method names use the Given_When_Then style with underscores (STYLE_GUIDE S8),
        e.g. Success_HasNoErrors_AndConvertsToErrorNone. CA1707 forbids underscores in
-       identifiers, so it is suppressed for test projects only — library code keeps it. -->
+       identifiers, so it is suppressed for test projects only - library code keeps it. -->
   <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
     <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>

@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace ZhEaIsNsAaBn.Utilities;
 
 /// <summary>
-/// The default <see cref="IErrorLocalizer"/>. For each culture from the wanted one up to its neutral parent (<c>ar-EG</c> →
+/// The default <see cref="IErrorLocalizer"/>. For each culture from the wanted one up to its neutral parent (<c>ar-EG</c> ->
 /// <c>ar</c>) it asks every <see cref="IErrorMessageSource"/> in order (the app's first, so apps can override package texts); then the
 /// sources' neutral (English) text; then <see cref="Error.Message"/>. Named placeholders (<c>{Field}</c>) are filled from
 /// <see cref="Error.Arguments"/>, formatted for the wanted culture; unknown ones stay as written.
@@ -38,30 +38,30 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
 
 
     /// <inheritdoc />
-    public LocalizedMessage Localize( Error error ) => Localize( error, CultureInfo.CurrentUICulture );
+    public LocalizedMessage Localize( Error layerError ) => Localize( layerError, CultureInfo.CurrentUICulture );
 
     /// <inheritdoc />
-    public LocalizedMessage Localize( Error error, CultureInfo culture )
+    public LocalizedMessage Localize( Error layerError, CultureInfo culture )
     {
-        ArgumentNullException.ThrowIfNull( error );
+        ArgumentNullException.ThrowIfNull( layerError );
         ArgumentNullException.ThrowIfNull( culture );
 
         for ( var current = culture; !Equals( current, CultureInfo.InvariantCulture ); current = current.Parent )
         {
-            if ( Find( error.Code, current ) is { } template ) { return new LocalizedMessage( current.Name, Fill( template, error.Arguments, culture ) ); }
+            if ( Find( layerError.Code, current ) is { } template ) { return new LocalizedMessage( current.Name, Fill( template, layerError.Arguments, culture ) ); }
 
 
-            if ( string.Equals( current.Name, ArabicLocale, StringComparison.OrdinalIgnoreCase ) && !string.IsNullOrEmpty( error.MessageAR ) )
+            if ( string.Equals( current.Name, ArabicLocale, StringComparison.OrdinalIgnoreCase ) && !string.IsNullOrEmpty( layerError.MessageAR ) )
             {
-                return new LocalizedMessage( ArabicLocale, Fill( error.MessageAR, error.Arguments, culture ) );
+                return new LocalizedMessage( ArabicLocale, Fill( layerError.MessageAR, layerError.Arguments, culture ) );
             }
         }
 
 
-        var neutral = Find( error.Code, CultureInfo.InvariantCulture ) ?? error.Message;
+        var neutral = Find( layerError.Code, CultureInfo.InvariantCulture ) ?? layerError.Message;
 
 
-        return new LocalizedMessage( NeutralLocale, Fill( neutral, error.Arguments, culture ) );
+        return new LocalizedMessage( NeutralLocale, Fill( neutral, layerError.Arguments, culture ) );
     }
 
 

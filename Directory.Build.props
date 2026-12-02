@@ -8,23 +8,28 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <AnalysisModeSecurity>latest-all</AnalysisModeSecurity>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 
-  <!-- Versioning (STYLE_GUIDE §11): each src csproj sets VersionPrefix. CI sets VersionSuffix as an
+  <!-- Versioning (STYLE_GUIDE S11): each src csproj sets VersionPrefix. CI sets VersionSuffix as an
        environment variable (Dev dev-NNNN, UAT rc.N, Prod empty); local builds default to dev-0001. -->
   <PropertyGroup>
     <VersionSuffix Condition="'$(VersionSuffix)' == '' And '$(CI)' != 'true'">dev-0001</VersionSuffix>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <!-- Package metadata — same for every ZhEaIsNsAaBn package -->
+  <!-- Package metadata - same for every ZhEaIsNsAaBn package -->
   <PropertyGroup>
     <Authors>Hassan Ragai</Authors>
     <Company>ZhEaIsNsAaBn</Company>
     <Product>ZhEaIsNsAaBn</Product>
-    <Copyright>© Hassan Ragai</Copyright>
+    <Copyright>(c) Hassan Ragai</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>zheaisnsaabn;dotnet</PackageTags>
@@ -48,7 +53,7 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
-    <!-- Each package ships its own README.md (STYLE_GUIDE §11), next to its .csproj -->
+    <!-- Each package ships its own README.md (STYLE_GUIDE S11), next to its .csproj -->
     <None Include="$(MSBuildProjectDirectory)\README.md" Pack="true" PackagePath="\" Visible="false" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
   </ItemGroup>

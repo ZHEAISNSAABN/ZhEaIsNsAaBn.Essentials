@@ -542,7 +542,7 @@ public class LayerResponseTests
         {
             Assert.That( json, Does.Contain( "\"Severity\":\"Unknown\"" ) );
             Assert.That( JsonSerializer.Deserialize<Error>( json )!.Severity, Is.EqualTo( Severity.Unknown ) );
-            Assert.That( JsonSerializer.Deserialize<Error>( json.Replace( "\"Severity\":\"Unknown\"", "\"Severity\":\"\"" ) )!.Severity,
+            Assert.That( JsonSerializer.Deserialize<Error>( json.Replace( "\"Severity\":\"Unknown\"", "\"Severity\":\"\"", StringComparison.Ordinal ) )!.Severity,
                          Is.EqualTo( Severity.Unknown ) );
         } );
     }

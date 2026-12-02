@@ -7,7 +7,7 @@ namespace ZhEaIsNsAaBn.Utilities;
 
 /// <summary>
 /// The result of a fallible operation with no value: either success, or failure with one or more <see cref="Error"/>s
-/// (STYLE_GUIDE §3). Return an <see cref="Error"/> or a list of them directly; implicit conversions build the response.
+/// (STYLE_GUIDE S3). Return an <see cref="Error"/> or a list of them directly; implicit conversions build the response.
 /// </summary>
 public class LayerResponse
 {
@@ -129,4 +129,9 @@ public class LayerResponse
 
         return response.Errors.Count > 0 ? response.Errors[ 0 ] : Error.None;
     }
+
+    /// <summary>Named alternate for the implicit conversion to <see cref="Error"/> (CA2225): the first error, or <see cref="Error.None"/> on success.</summary>
+    /// <param name="response">The response.</param>
+    /// <returns>The first error, or <see cref="Error.None"/> on success.</returns>
+    public static Error ToError( LayerResponse response ) => response;
 }

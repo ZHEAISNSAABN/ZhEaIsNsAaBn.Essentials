@@ -1,0 +1,7 @@
+{
+  "S107": "pack stricter than Sonar MAJOR: SG-PAT-11 caps parameters at 7 as error",
+  "S1481": "pack stricter: unused locals are build errors locally",
+  "S6444": "pack stricter: regex timeout required (SG-SEC ReDoS)",
+  "S6672": "pack stricter: logger generic type must match enclosing type",
+  "S8969": "pack stricter: redundant null-forgiving operators flagged at warning"
+}

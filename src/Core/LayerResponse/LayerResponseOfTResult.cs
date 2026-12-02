@@ -43,15 +43,12 @@ public class LayerResponse< TResult > : LayerResponse
     /// (a queryable counts as not empty). Not serialized, so writing a response never runs this check.
     /// </summary>
     [ JsonIgnore ]
-    public bool IsFailureOrEmpty => IsFailure || Result switch
-    {
-        null          => true,
-        string text   => text.Length == 0,
-        ICollection c => c.Count == 0,
-        IQueryable    => false,
-        IEnumerable e => !e.Cast<object>().Any(),
-        _             => false
-    };
+    public bool IsFailureOrEmpty => IsFailure || Result is null || IsEmptyValue( Result );
+
+    private static bool IsEmptyValue( TResult result ) =>
+        result is string { Length: 0 } ||
+        result is ICollection { Count: 0 } ||
+        result is IEnumerable sequence && sequence is not IQueryable && !sequence.Cast<object>().Any();
 
 
     /// <summary>Tries to get the value, so a failure is never silently read as a value.</summary>
@@ -177,4 +174,9 @@ public class LayerResponse< TResult > : LayerResponse
 
         return response.Errors.Count > 0 ? response.Errors[ 0 ] : Error.None;
     }
+
+    /// <summary>Named alternate for the implicit conversion to <see cref="Error"/> (CA2225): the first error, or <see cref="Error.None"/> on success.</summary>
+    /// <param name="response">The response.</param>
+    /// <returns>The first error, or <see cref="Error.None"/> on success.</returns>
+    public static Error FromLayerResponse( LayerResponse<TResult> response ) => response;
 }

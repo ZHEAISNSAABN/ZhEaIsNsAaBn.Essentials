@@ -1,6 +1,6 @@
 # ZhEaIsNsAaBn.LayerResponse
 
-The result type for any .NET app — `LayerResponse` / `LayerResponse<T>` with coded, localizable
+The result type for any .NET app - `LayerResponse` / `LayerResponse<T>` with coded, localizable
 `Error` records. Every fallible call returns one: never a bare value, never `null`, never an
 exception for an expected failure. No dependencies but .NET itself.
 
@@ -32,22 +32,22 @@ if (result.IsSuccess)
 
 ## What to read next
 
-- [API reference](api/ZhEaIsNsAaBn.LayerResponse/toc.yml) — every public type, generated from the XML docs
-- [Guides](guides/) — the agreed decisions and the style guide this repo is built under
+- [API reference](api/ZhEaIsNsAaBn.LayerResponse/toc.yml) - every public type, generated from the XML docs
+- [Guides](guides/) - the agreed decisions and the style guide this repo is built under
 - [Changelog](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/blob/Dev/src/Core/LayerResponse/CHANGELOG.md)
 - [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.LayerResponse)
 - [Source](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/tree/Dev/src/Core/LayerResponse)
 
 ## JSON
 
-`Severity` serializes as a plain string — `"Severity":"High"`, not an object.
+`Severity` serializes as a plain string - `"Severity":"High"`, not an object.
 `Unknown` writes as `"Unknown"` and reads back from `"Unknown"` or `""`.
 `Exception` and `AdditionalData` on an `Error` are never serialized; they are logs only.
 
 ## Branches and versions
 
 This page shows the **Prod** API docs. Other branches:
-[Dev](https://hassanragai.dev/Documentations/LayerResponse/dev/) ·
-[UAT](https://hassanragai.dev/Documentations/LayerResponse/uat/) ·
-[Prod](https://hassanragai.dev/Documentations/LayerResponse/prod/) ·
+[Dev](https://hassanragai.dev/Documentations/LayerResponse/dev/) |
+[UAT](https://hassanragai.dev/Documentations/LayerResponse/uat/) |
+[Prod](https://hassanragai.dev/Documentations/LayerResponse/prod/) |
 [all versions](https://hassanragai.dev/Documentations/versions/).
