@@ -33,6 +33,7 @@ if (result.IsSuccess)
 ## What to read next
 
 - [API reference](api/ZhEaIsNsAaBn.LayerResponse/toc.yml) — every public type, generated from the XML docs
+- [Guides](guides/) — the agreed decisions and the style guide this repo is built under
 - [Changelog](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/blob/Dev/src/Core/LayerResponse/CHANGELOG.md)
 - [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.LayerResponse)
 - [Source](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/tree/Dev/src/Core/LayerResponse)
