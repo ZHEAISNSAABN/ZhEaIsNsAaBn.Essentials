@@ -1,0 +1,15 @@
+{
+  "chars_allow": [
+    "src/Core/LayerResponse/Errors/**",
+    "tests/**"
+  ],
+  "drift_args": [
+    "--editorconfig",
+    ".editorconfig",
+    "--allowlist",
+    "tools/sonar-drift-allowlist.json",
+    "--fail-on",
+    "never",
+    "--summary-only"
+  ]
+}
