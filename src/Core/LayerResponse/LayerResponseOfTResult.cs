@@ -41,7 +41,12 @@ public class LayerResponse< TResult > : LayerResponse
     /// collection or sequence. A default value such as <c>0</c> or <c>false</c> is a real answer and does not count as
     /// empty. May enumerate an <see cref="IEnumerable"/> result once.
     /// </summary>
-    public bool IsFailureOrEmpty => IsFailure || Result is null || Result is ICollection { Count: 0 } || Result is IEnumerable e && !e.Cast<object>().Any();
+    public bool IsFailureOrEmpty => IsFailure || Result is null || IsEmptyValue( Result );
+
+    private static bool IsEmptyValue( TResult result ) =>
+        result is string { Length: 0 } ||
+        result is ICollection { Count: 0 } ||
+        result is IEnumerable sequence && !sequence.Cast<object>().Any();
 
 
     /// <summary>Tries to get the value, so a failure is never silently read as a value.</summary>
@@ -167,4 +172,9 @@ public class LayerResponse< TResult > : LayerResponse
 
         return response.Errors.Count > 0 ? response.Errors[ 0 ] : Error.None;
     }
+
+    /// <summary>Named alternate for the implicit conversion to <see cref="Error"/> (CA2225): the first error, or <see cref="Error.None"/> on success.</summary>
+    /// <param name="response">The response.</param>
+    /// <returns>The first error, or <see cref="Error.None"/> on success.</returns>
+    public static Error FromLayerResponse( LayerResponse<TResult> response ) => response;
 }

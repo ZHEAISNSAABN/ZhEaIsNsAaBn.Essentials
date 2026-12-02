@@ -11,15 +11,15 @@ namespace ZhEaIsNsAaBn.Utilities;
 public interface IErrorLocalizer
 {
     /// <summary>The message in <see cref="CultureInfo.CurrentUICulture"/> (set per request by request localization).</summary>
-    /// <param name="error">The error.</param>
+    /// <param name="layerError">The error.</param>
     /// <returns>The message and the locale it is really in.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
-    LocalizedMessage Localize( Error error );
+    /// <exception cref="ArgumentNullException"><paramref name="layerError"/> is <see langword="null"/>.</exception>
+    LocalizedMessage Localize( Error layerError );
 
     /// <summary>The message in <paramref name="culture"/>, falling back to its parent cultures, then English.</summary>
-    /// <param name="error">The error.</param>
+    /// <param name="layerError">The error.</param>
     /// <param name="culture">The wanted culture, e.g. <c>ar-EG</c>.</param>
     /// <returns>The message and the locale it is really in.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="error"/> or <paramref name="culture"/> is <see langword="null"/>.</exception>
-    LocalizedMessage Localize( Error error, CultureInfo culture );
+    /// <exception cref="ArgumentNullException"><paramref name="layerError"/> or <paramref name="culture"/> is <see langword="null"/>.</exception>
+    LocalizedMessage Localize( Error layerError, CultureInfo culture );
 }

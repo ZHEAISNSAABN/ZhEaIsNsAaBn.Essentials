@@ -4,11 +4,11 @@
 [![Coverage](https://hassanragai.dev/BuildReports/essentials/coverage/badge_linecoverage.svg)](https://hassanragai.dev/BuildReports/essentials/coverage/)
 [![SonarQube ](https://hassanragai.dev/BuildReports/essentials/sonar/alert_status.svg)](https://hassanragai.dev/BuildReports/essentials/sonar/)
 
-Essential building blocks for any .NET app — result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
+Essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
 
 Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
 
-Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) — single source of
+Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) - single source of
 truth; if code and the guide disagree, the guide wins. The agreed decisions
 behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 
@@ -23,7 +23,7 @@ More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `API
 ## Status
 
 `LayerResponse` 0.9.0 is the first package, moved from Libraries V1. `LayerResponseAsync` /
-`LayerResponseAsync<T>` (paused state) were removed for now — deferred, not in 0.9.0.
+`LayerResponseAsync<T>` (paused state) were removed for now - deferred, not in 0.9.0.
 
 ## Layout
 
@@ -38,7 +38,7 @@ More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `API
 ## Rules
 
 - Code style, naming and packaging: same house style as `ZhEaIsNsAaBn.Libraries.V1` (`Directory.Build.props`, `Directory.Packages.props`).
-- Branches: `Dev` → `UAT` → `Prod`. All work happens on feature branches with a PR to `Dev`.
+- Branches: `Dev` -> `UAT` -> `Prod`. All work happens on feature branches with a PR to `Dev`.
 - Versions: each package sets `<VersionPrefix>`; CI adds `-dev-NNNN` (Dev), `-rc.N` (UAT) or nothing (Prod). Local builds get `-dev-0001`.
 - Split-later rule: if a bundle grows into a product of its own, it moves to its own repo, like `ZhEaIsNsAaBn.Sql` did.
 
@@ -56,7 +56,7 @@ dotnet test ZhEaIsNsAaBn.Essentials.slnx
 the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev, UAT and Prod
 pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages, and publishes
 reports to <https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`, bare = Prod).
-Prod publishes to nuget.org via trusted publishing (OIDC, no stored API key) — the policy on
+Prod publishes to nuget.org via trusted publishing (OIDC, no stored API key) - the policy on
 nuget.org names this repo and `ci.yml`.
 
 ## SonarQube (local check before push)
@@ -73,8 +73,8 @@ dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"
 ```
 
 Project: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_46150f9b-9ffd-49a9-96d1-3241c6e39fd0`,
-main branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets — never in code or chat.
-The project already exists on the SonarQube server — first Dev analysis 2026-11-28, gate OK, 0 issues.
+main branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets - never in code or chat.
+The project already exists on the SonarQube server - first Dev analysis 2026-11-28, gate OK, 0 issues.
 UAT and Prod get their own branch analysis (first run creates the branch). PRs to Dev get their own
 pull-request analysis (stored per PR, it does not overwrite the Dev branch analysis).
 
@@ -92,7 +92,7 @@ LayerResponse's API reference and guide, built by this repo from its own source,
 <https://hassanragai.dev/Documentations/LayerResponse/> (bare = Prod; branches `/dev/`,
 `/uat/`, `/prod/`; Prod versions `/prod/<version>/`, e.g. `0.9.0`).
 
-Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` — metadata
+Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` - metadata
 from this repo's own source, `TargetFramework` net10.0), themed with the UiKit Sunset theme
 (`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds the site on every run
 (a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev, UAT
@@ -100,19 +100,19 @@ and Prod runs to the Cloudflare Pages project `zheaisnsaabn-docs-layerresponse`.
 (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
 The `hassanragai.dev/Documentations/*` route on the `documentations-proxy` Worker exists
-(verified 2026-11-28) — the docs site serves at <https://hassanragai.dev/Documentations/LayerResponse/>.
+(verified 2026-11-28) - the docs site serves at <https://hassanragai.dev/Documentations/LayerResponse/>.
 
 ## Repo settings
 
-Set on the repo (same pattern as Libraries / Sql) — all verified by the first Dev run, 2026-11-28:
+Set on the repo (same pattern as Libraries / Sql) - all verified by the first Dev run, 2026-11-28:
 
 - **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`, `CLOUDFLARE_KV_DOCS_ID`
 - **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`,
   `NUGET_USER` (the nuget.org profile name, for trusted publishing on Prod)
 - **Environment `reports`** (deployment branches: `Dev`, `UAT`, `Prod`): secret `CLOUDFLARE_API_TOKEN`
-- **nuget.org trusted publishing policy** (account `ZhEaIsNsAaBn` → Trusted Publishing): repository
+- **nuget.org trusted publishing policy** (account `ZhEaIsNsAaBn` -> Trusted Publishing): repository
   owner `ZHEAISNSAABN`, repository `ZhEaIsNsAaBn.Essentials`, workflow file `ci.yml`. This repo is
-  private, so a new policy is temporarily active for 7 days until the first publish — create it right
+  private, so a new policy is temporarily active for 7 days until the first publish - create it right
   before a Prod release.
 
 Still open: the `NUGET_USER` secret and the nuget.org policy above (both needed before the first
