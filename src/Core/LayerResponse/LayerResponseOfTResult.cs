@@ -30,7 +30,7 @@ public class LayerResponse< TResult > : LayerResponse
     /// <exception cref="ArgumentException"><paramref name="errors"/> contains a <see langword="null"/> error.</exception>
     /// <exception cref="InvalidOperationException">Success with errors, or failure with no real error.</exception>
     [ JsonConstructor ]
-    public LayerResponse( bool isSuccess, IReadOnlyList<Error>? errors, TResult? result = default ) : base( isSuccess, errors ) => Result = result;
+    protected LayerResponse( bool isSuccess, IReadOnlyList<Error>? errors, TResult? result = default ) : base( isSuccess, errors ) => Result = result;
 
 
     /// <summary>The value. <see langword="null"/> on failure unless one was supplied.</summary>
@@ -39,14 +39,16 @@ public class LayerResponse< TResult > : LayerResponse
     /// <summary>
     /// Whether the operation failed, or succeeded with no value: <see langword="null"/>, an empty string, or an empty
     /// collection or sequence. A default value such as <c>0</c> or <c>false</c> is a real answer and does not count as
-    /// empty. May enumerate an <see cref="IEnumerable"/> result once.
+    /// empty. May enumerate an <see cref="IEnumerable"/> result once, but never executes an <see cref="IQueryable"/>
+    /// (a queryable counts as not empty). Not serialized, so writing a response never runs this check.
     /// </summary>
+    [ JsonIgnore ]
     public bool IsFailureOrEmpty => IsFailure || Result is null || IsEmptyValue( Result );
 
     private static bool IsEmptyValue( TResult result ) =>
         result is string { Length: 0 } ||
         result is ICollection { Count: 0 } ||
-        result is IEnumerable sequence && !sequence.Cast<object>().Any();
+        result is IEnumerable sequence && sequence is not IQueryable && !sequence.Cast<object>().Any();
 
 
     /// <summary>Tries to get the value, so a failure is never silently read as a value.</summary>
