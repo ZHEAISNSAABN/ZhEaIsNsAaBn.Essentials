@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforce SG-SEC-15 and SG-CI-01..05: CI YAML hygiene.
+"""Enforce ST-SEC-15 and ST-CI-01..05: CI YAML hygiene.
 
 Scans workflow files for inline Sonar project keys, Sonar host URLs and
 token literals. Values coming from ${{ vars.* }} / ${{ secrets.* }} or
@@ -72,11 +72,11 @@ def check_file(path):
             findings.append((str(path), lineno, f"ERROR duplicate YAML key '{key}' (first at line {ctx[key]}) - GitHub rejects the workflow"))
         ctx[key] = lineno
     if "permissions:" not in text:
-        findings.append((str(path), 1, "ERROR SG-CI-02: no top-level permissions declared (least-privilege token)"))
+        findings.append((str(path), 1, "ERROR ST-CI-02: no top-level permissions declared (least-privilege token)"))
     if "write-all" in text:
-        findings.append((str(path), 1, "ERROR SG-CI-02: permissions write-all is forbidden"))
+        findings.append((str(path), 1, "ERROR ST-CI-02: permissions write-all is forbidden"))
     if "pull_request_target" in text and "pull_request.head" in text:
-        findings.append((str(path), 1, "ERROR SG-CI-03: pull_request_target with PR head checkout runs untrusted code with secrets"))
+        findings.append((str(path), 1, "ERROR ST-CI-03: pull_request_target with PR head checkout runs untrusted code with secrets"))
     for lineno, line in enumerate(lines, 1):
         stripped = line.strip()
         if stripped.startswith("#"):
@@ -88,9 +88,9 @@ def check_file(path):
         if m:
             ref = m.group(1).strip("\"'")
             if not ref.startswith(("./", "docker://")) and not PINNED.match(ref):
-                findings.append((str(path), lineno, f"ERROR SG-CI-01: action not pinned by full SHA: {ref}"))
+                findings.append((str(path), lineno, f"ERROR ST-CI-01: action not pinned by full SHA: {ref}"))
         if re.search(r"curl[^|\n]*\|\s*(sudo\s+)?(bash|sh)\b", line) or re.search(r"wget[^|\n]*\|\s*(sudo\s+)?(bash|sh)\b", line):
-            findings.append((str(path), lineno, "ERROR SG-CI-04: download-and-execute in pipeline"))
+            findings.append((str(path), lineno, "ERROR ST-CI-04: download-and-execute in pipeline"))
     in_jobs = False
     jobs = []
     for i, ln in enumerate(lines, 1):
@@ -103,7 +103,7 @@ def check_file(path):
             jobs.append(i)
     timeouts = text.count("timeout-minutes:")
     if jobs and timeouts < len(jobs):
-        findings.append((str(path), 1, f"WARN SG-CI-05: {len(jobs) - timeouts} job(s) without timeout-minutes"))
+        findings.append((str(path), 1, f"WARN ST-CI-05: {len(jobs) - timeouts} job(s) without timeout-minutes"))
     return findings
 
 
@@ -121,7 +121,7 @@ def iter_workflows(roots):
 
 
 def verify_pins(files):
-    """Resolve pinned action SHAs against the GitHub API (SG-CI-01 evidence)."""
+    """Resolve pinned action SHAs against the GitHub API (ST-CI-01 evidence)."""
     import json as _json
     import urllib.request
     findings = []
@@ -140,11 +140,11 @@ def verify_pins(files):
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     _json.loads(resp.read().decode("utf-8"))
             except Exception:
-                findings.append((str(path), lineno, f"ERROR pinned action {owner}/{repo}@{sha[:10]} does not resolve to a commit on GitHub (SG-CI-01)"))
+                findings.append((str(path), lineno, f"ERROR pinned action {owner}/{repo}@{sha[:10]} does not resolve to a commit on GitHub (ST-CI-01)"))
     return findings
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="SG-SEC-15 CI config check")
+    ap = argparse.ArgumentParser(description="ST-SEC-15 CI config check")
     ap.add_argument("paths", nargs="*", default=["."])
     ap.add_argument("--verify-pins", action="store_true", help="Also verify each pinned action SHA resolves to a real commit on GitHub (network)")
     args = ap.parse_args(argv)
