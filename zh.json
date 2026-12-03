@@ -7,7 +7,7 @@
     "--editorconfig",
     ".editorconfig",
     "--allowlist",
-    "tools/sonar-drift-allowlist.json",
+    ".config/sonar-drift-allowlist.json",
     "--fail-on",
     "never",
     "--summary-only"

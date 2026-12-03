@@ -51,7 +51,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   # Home-runner jobs reach SonarQube over the LAN; SONAR_HOST_URL_LAN wins when set (today
-  # SONAR_HOST_URL itself holds the LAN address — the fallback keeps this working if it ever
+  # SONAR_HOST_URL itself holds the LAN address - the fallback keeps this working if it ever
   # becomes the public URL).
   SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL_LAN || vars.SONAR_HOST_URL }}
   SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
@@ -77,6 +77,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true    # Prod version guard (tags per released package version)
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -133,7 +134,7 @@ jobs:
       # on the runner between runs anyway. Syncing it to GitHub cost a ~442 MB upload per run
       # (per-run cache key) and stalled jobs when the home-to-blob path broke (2026-12-03, runs
       # 47081443131 and 47085149554: cache save frozen at 0 bytes, DNS EAI_AGAIN on
-      # productionresultssa*.blob.core.windows.net — while the analysis itself was fine).
+      # productionresultssa*.blob.core.windows.net - while the analysis itself was fine).
 
       # SonarQube gate: Dev, UAT and Prod pushes and manual runs (branch analysis on each
       # branch) and PRs to Dev (pull-request analysis - stored per PR in SonarQube, it does
@@ -174,7 +175,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
-            -d:sonar.exclusions=tools/**,**/bin/**,**/obj/**,docs/docfx/templates/** \
+            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \

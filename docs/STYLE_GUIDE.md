@@ -1,13 +1,14 @@
 # ZhEaIsNsAaBn.Essentials - Style Guide
 
-This project adopts the Generalized Style Guide v2.0. Project rules below
+This project adopts the Generalized Style Guide v2.2. Project rules below
 are this repo's facts and local decisions; override and bypass tags live in
 "Generalized guide overrides" and nowhere else. Enforcement: editorconfig
 pack severities in `.editorconfig` (tests relaxations in
-`tests/.editorconfig`), `zh` checks in `tools/` (tags, chars, ci, health,
+`tests/.editorconfig`), `zh` checks from the pinned `slopthreshold` package (pin in
+`requirements-tools.txt`, run via `scripts/zh.sh`) (tags, chars, ci, health,
 drift), git hooks in `.githooks/`, AI edit hooks (`.claude/`, `.codex/`,
-`.cursor/`), SonarQube quality gate in CI. Run `python3 tools/zh.py pr`
-before pushing. Where a local rule below conflicts with a generalized
+`.cursor/`), SonarQube quality gate in CI. Run `scripts/zh.sh pr` (install once
+with `bash scripts/install-tools.sh`) before pushing. Where a local rule below conflicts with a generalized
 REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 
 ## Generalized guide overrides
