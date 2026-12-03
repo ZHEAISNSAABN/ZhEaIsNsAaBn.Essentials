@@ -246,3 +246,34 @@ promotion because equality semantics cannot change after 0.9.0:
   Administration permission), and add the environment to the policy scope on nuget.org.
 - Nitpicks: `EmptyErrors` renamed `_emptyErrors` (the `.editorconfig` private-static rule); the
   CHANGELOG's breaking bullets moved under "Migrating from the earlier private package".
+
+## 12. SlopThreshold tools via pinned pip install (2026-12-03, from Hassan)
+
+The `zh` tooling is no longer vendored in this repo. `tools/` (7 Python files plus
+`STYLE_GUIDE.generalized.md`, 159 KB) is deleted; the tools are downloaded instead:
+`requirements-tools.txt` pins `slopthreshold==2.2.0.dev27`, `bash scripts/install-tools.sh`
+installs that pin into `.venv-tools/`, and every git hook and AI edit hook now calls
+`scripts/zh.sh` (repo venv first, then PATH/module fallbacks; exit 127 with an install hint
+when the tools are not installed, so a fresh clone without the venv skips local checks
+instead of failing - CI still enforces).
+
+Why: GitHub labelled this repo "Python" because Linguist counts bytes - the vendored tools
+were 159,207 bytes (67.9%) against 73,527 bytes of C# (31.4%). The copy also needed its own
+Sonar exclusion and drifted from SlopThreshold on every tool fix. With the tools gone, the
+language label flips back to C# and the `tools/**` Sonar exclusion is removed with them.
+
+What stays in this repo: `zh.json`, the drift allowlist (moved to
+`.config/sonar-drift-allowlist.json`), this repo's guide (`docs/STYLE_GUIDE.md`, adoption
+line now v2.2), the git hooks in `.githooks/`, the AI edit hooks (`.claude/`, `.codex/`,
+`.cursor/`), and the pin itself. The generalized guide is no longer copied here - the
+validator reads the copy packaged with the pinned `slopthreshold` release.
+
+Enabling change: SlopThreshold PR #35 (`zh adopt --pip`, the `scripts/zh.sh` wrapper, and
+the helper modules bundled into the published package). Pin bumps: edit
+`requirements-tools.txt` to the new version, run `bash scripts/install-tools.sh`, run
+`scripts/zh.sh check` and `scripts/zh.sh drift`, and move the adoption line in
+`docs/STYLE_GUIDE.md` when the guide version changes.
+
+CI is unchanged by this move: the .NET analyzers generated from the guide plus the
+SonarQube quality gate remain the enforcement. Adding a `zh` step to CI is a separate
+future decision, not part of this migration.
