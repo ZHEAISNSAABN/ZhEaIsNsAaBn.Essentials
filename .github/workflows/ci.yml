@@ -541,6 +541,7 @@ jobs:
       slug: layerresponse
       name: ZhEaIsNsAaBn.LayerResponse
       package: LayerResponse
+      description: 'The result type for any .NET app - LayerResponse / LayerResponse<T> with coded, localizable Error records. No dependencies but .NET itself. Package: ZhEaIsNsAaBn.LayerResponse.'
       version: ${{ needs.build.outputs.package_version }}
       status: ${{ needs.build.outputs.status }}
       cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
