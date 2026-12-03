@@ -50,7 +50,10 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
-  SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+  # Home-runner jobs reach SonarQube over the LAN; SONAR_HOST_URL_LAN wins when set (today
+  # SONAR_HOST_URL itself holds the LAN address — the fallback keeps this working if it ever
+  # becomes the public URL).
+  SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL_LAN || vars.SONAR_HOST_URL }}
   SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
 
 jobs:
@@ -125,12 +128,16 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
+      # Stable key on purpose: a per-run key re-uploaded the whole ~442 MB cache to GitHub on
+      # every run, and that upload stalled the job (2026-12-03, run 47081443131 — the analysis
+      # itself was fine: 127 kB report, gate passed). With a stable key the save below is a
+      # no-op once the cache exists; bump the -v1 suffix when the scanner major version changes.
       - name: Restore SonarQube cache
         if: steps.base.outputs.sonar == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.sonar/cache
-          key: sonar-${{ runner.os }}-${{ github.run_id }}
+          key: sonar-${{ runner.os }}-v1
           restore-keys: sonar-${{ runner.os }}-
 
       # SonarQube gate: Dev, UAT and Prod pushes and manual runs (branch analysis on each
@@ -172,7 +179,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
-            -d:sonar.exclusions=tools/** \
+            -d:sonar.exclusions=tools/**,**/bin/**,**/obj/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \
@@ -270,12 +277,16 @@ jobs:
         run: dotnet sonarscanner end -d:sonar.token="${SONAR_TOKEN}"
 
       # Saved even when the gate is red: the plugins and the JRE are what the next run must not re-download.
+      # Stable key (see the restore step): after the first save this is a no-op. The timeout and
+      # continue-on-error keep a stalled cache upload from ever hanging the job again.
       - name: Save SonarQube cache
         if: ${{ !cancelled() && steps.sonar.outcome == 'success' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 5
+        continue-on-error: true
         with:
           path: ~/.sonar/cache
-          key: sonar-${{ runner.os }}-${{ github.run_id }}
+          key: sonar-${{ runner.os }}-v1
 
       - name: Upload test results
         if: failure() && steps.test.outcome == 'failure'
