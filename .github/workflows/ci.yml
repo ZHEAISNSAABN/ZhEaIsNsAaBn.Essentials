@@ -414,6 +414,7 @@ jobs:
       # SBOM for the release (ST-DEP-10): SPDX inventory generated from this run's
       # exact package output and lock files, kept as a run artifact beside the .nupkg.
       - name: Generate SBOM
+        if: github.event_name == 'push'
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -421,6 +422,7 @@ jobs:
           ./artifacts/tools/sbom-tool generate -b artifacts/packages -bc . -pn ZhEaIsNsAaBn.LayerResponse -pv "$PACKAGE_VERSION" -ps ZhEaIsNsAaBn
 
       - name: Upload SBOM
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ github.ref_name }}-${{ github.run_number }}
