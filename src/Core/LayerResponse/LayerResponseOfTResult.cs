@@ -1,6 +1,7 @@
 #region Usings
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.ExceptionServices;
 using System.Text.Json.Serialization;
 #endregion
 
@@ -123,19 +124,6 @@ public class LayerResponse< TResult > : LayerResponse
     /// <returns>A successful response.</returns>
     public static LayerResponse<TResult> Success( TResult? result = default ) => new( true, Error.None, result );
 
-    /// <summary>Copies the outcome into a <see cref="LayerResponse{TResult}"/> of another type, with no value.</summary>
-    /// <typeparam name="TResult2">The value type of the new response.</typeparam>
-    /// <param name="result">The response to copy.</param>
-    /// <returns>Success, or failure with the same errors.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="result"/> is <see langword="null"/>.</exception>
-    public static new LayerResponse<TResult2> ToLayerResponse< TResult2 >( LayerResponse result )
-    {
-        ArgumentNullException.ThrowIfNull( result );
-
-
-        return result.IsSuccess ? LayerResponse<TResult2>.Success() : LayerResponse<TResult2>.Failure( result.Errors );
-    }
-
     /// <summary>Copies the outcome into a plain <see cref="LayerResponse"/>.</summary>
     /// <param name="result">The response to copy.</param>
     /// <returns>Success, or failure with the same errors.</returns>
@@ -159,10 +147,27 @@ public class LayerResponse< TResult > : LayerResponse
     /// <exception cref="InvalidOperationException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
     public static implicit operator LayerResponse<TResult>( Error error ) => Failure( error );
 
-    /// <summary>Wraps an exception as a failed response with <see cref="Error.Unknown"/>.</summary>
+    /// <summary>
+    /// Wraps an exception as a failed response with <see cref="Error.Unknown"/>. Cancellation is never wrapped:
+    /// an <see cref="OperationCanceledException"/> is rethrown, so <c>return ex;</c> in a catch block cannot stop
+    /// cancellation from propagating (STYLE_GUIDE S3, BYPASS ST-ERR-05).
+    /// </summary>
     /// <param name="exception">The exception.</param>
     /// <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="null"/>.</exception>
-    public static implicit operator LayerResponse<TResult>( Exception exception ) => Failure( Error.Unknown( exception ) );
+    /// <exception cref="OperationCanceledException"><paramref name="exception"/> is an <see cref="OperationCanceledException"/>: it propagates instead of converting.</exception>
+    public static implicit operator LayerResponse<TResult>( Exception exception )
+    {
+        ArgumentNullException.ThrowIfNull( exception );
+
+
+        if ( exception is OperationCanceledException )
+        {
+            ExceptionDispatchInfo.Capture( exception ).Throw();
+        }
+
+
+        return Failure( Error.Unknown( exception ) );
+    }
 
     /// <summary>Gets the first error, or <see cref="Error.None"/> on success.</summary>
     /// <param name="response">The response.</param>

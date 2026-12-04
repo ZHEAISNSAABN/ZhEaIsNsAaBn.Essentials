@@ -1,4 +1,5 @@
 #region Usings
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -20,7 +21,15 @@ namespace ZhEaIsNsAaBn.Utilities;
                    Justification = "Error is the house name for the result error type (STYLE_GUIDE §6); C# consumers only." ) ]
 public sealed record Error
 {
-    /// <summary>The "no error" value used by successful responses.</summary>
+    private static readonly IReadOnlyDictionary<string, object> EmptyData =
+        new ReadOnlyDictionary<string, object>( new Dictionary<string, object>() );
+
+    private readonly string _code = string.Empty;
+    private readonly IReadOnlyDictionary<string, object?>? _arguments;
+    private readonly IReadOnlyDictionary<string, object> _additionalData = EmptyData;
+
+
+    /// <summary>The "no error" value used by successful responses. The only error with an empty <see cref="Code"/>.</summary>
     public static readonly Error None = new( string.Empty, string.Empty, string.Empty, string.Empty, Severity.Unknown );
 
 
@@ -30,8 +39,9 @@ public sealed record Error
     /// <param name="message">English message for users.</param>
     /// <param name="severity">Severity. Default: <see cref="Severity.Medium"/>.</param>
     /// <param name="exception">The exception behind the error, if any. Never serialized.</param>
-    /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty.</param>
+    /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty. Copied: later changes to the caller's dictionary do not reach the error.</param>
     /// <exception cref="ArgumentNullException"><paramref name="code"/>, <paramref name="messageAr"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="code"/> is empty or whitespace: clients branch on the code, and only <see cref="None"/> has none.</exception>
     public Error(
             string code,
             string messageAr,
@@ -49,8 +59,9 @@ public sealed record Error
     /// <param name="message">English message for users.</param>
     /// <param name="severity">Severity. Default: <see cref="Severity.Medium"/>.</param>
     /// <param name="exception">The exception behind the error, if any. Never serialized.</param>
-    /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty.</param>
+    /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty. Copied: later changes to the caller's dictionary do not reach the error.</param>
     /// <exception cref="ArgumentNullException"><paramref name="code"/>, <paramref name="messageAr"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="code"/> is empty or whitespace (the all-empty shape of <see cref="None"/> read back from JSON is the one exception).</exception>
     [ JsonConstructor ]
     public Error(
             string code,
@@ -67,18 +78,44 @@ public sealed record Error
         ArgumentNullException.ThrowIfNull( message );
 
 
-        Code           = code;
-        Type           = type ?? "General";
-        MessageAR      = messageAr;
-        Message        = message;
-        Severity       = severity ?? Severity.Medium;
-        Exception      = exception;
-        AdditionalData = additionalData ?? new Dictionary<string, object>();
+        // Only None has no code. Its JSON shape (empty code, type and messages) reads back
+        // as None; any other empty or whitespace code is a caller bug clients cannot branch on.
+        var isNoneShape = code.Length == 0 && type is "" && messageAr.Length == 0 && message.Length == 0;
+        if ( !isNoneShape && string.IsNullOrWhiteSpace( code ) )
+        {
+            throw new ArgumentException( "An error code must not be empty or whitespace; only Error.None has no code.", nameof( code ) );
+        }
+
+
+        _code           = code;
+        Type            = type ?? "General";
+        MessageAR       = messageAr;
+        Message         = message;
+        Severity        = severity ?? Severity.Medium;
+        Exception       = exception;
+        _additionalData = Snapshot( additionalData );
     }
 
 
-    /// <summary>Stable error code, e.g. <c>NotFound</c>.</summary>
-    public string Code { get; init; }
+    /// <summary>Stable error code, e.g. <c>NotFound</c>. Empty only on <see cref="None"/>.</summary>
+    /// <exception cref="ArgumentException">The value is empty or whitespace.</exception>
+    public string Code
+    {
+        get => _code;
+        init
+        {
+            ArgumentNullException.ThrowIfNull( value );
+
+
+            if ( string.IsNullOrWhiteSpace( value ) )
+            {
+                throw new ArgumentException( "An error code must not be empty or whitespace; only Error.None has no code.", nameof( Code ) );
+            }
+
+
+            _code = value;
+        }
+    }
 
     /// <summary>Error category. Default: <c>General</c>.</summary>
     public string Type { get; init; }
@@ -91,16 +128,23 @@ public sealed record Error
 
     /// <summary>
     /// English message for developers and logs; also the last fallback for users. May hold named placeholders such as
-    /// <c>{Field}</c>, filled from <see cref="Arguments"/>.
+    /// <c>{Field}</c>, filled from <see cref="Arguments"/>. Serialized with the error, so it must never carry secrets or
+    /// internal detail a caller should not see — text written for users belongs in <see cref="LocalizedMessage"/>, which
+    /// the API edge fills in the request's language.
     /// </summary>
     public string Message { get; init; }
 
     /// <summary>
     /// Values for the named placeholders in the message, e.g. <c>Field</c> → <c>"Email"</c>. Serialized, so a client that translates
     /// codes itself can fill them too — put only values that are safe to show the caller. <see langword="null"/> when not set.
+    /// The error owns a copy: later changes to the caller's dictionary do not reach it, so its hash never moves.
     /// </summary>
     [ JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull ) ]
-    public IReadOnlyDictionary<string, object?>? Arguments { get; init; }
+    public IReadOnlyDictionary<string, object?>? Arguments
+    {
+        get => _arguments;
+        init => _arguments = value is null ? null : SnapshotArguments( value );
+    }
 
     /// <summary>
     /// The message for users in the request's language. Set by the API edge (<see cref="IErrorLocalizer"/>); <see langword="null"/>
@@ -116,9 +160,13 @@ public sealed record Error
     [ JsonIgnore ]
     public Exception? Exception { get; init; }
 
-    /// <summary>Extra values for logs. Never serialized. Empty when not set.</summary>
+    /// <summary>Extra values for logs. Never serialized. Empty when not set. The error owns a copy.</summary>
     [ JsonIgnore ]
-    public IReadOnlyDictionary<string, object> AdditionalData { get; init; }
+    public IReadOnlyDictionary<string, object> AdditionalData
+    {
+        get => _additionalData;
+        init => _additionalData = Snapshot( value );
+    }
 
 
     /// <summary>Creates the generic "unknown error" with fixed bilingual text, keeping the exception for logs.</summary>
@@ -190,6 +238,16 @@ public sealed record Error
 
         return true;
     }
+
+
+    /// A read-only copy of the caller's dictionary: the error owns its values, so its hash cannot move after creation.
+    private static IReadOnlyDictionary<string, object> Snapshot( IReadOnlyDictionary<string, object>? source )
+        => source is null || source.Count == 0
+               ? EmptyData
+               : new ReadOnlyDictionary<string, object>( new Dictionary<string, object>( source ) );
+
+    private static ReadOnlyDictionary<string, object?> SnapshotArguments( IReadOnlyDictionary<string, object?> source )
+        => new ReadOnlyDictionary<string, object?>( new Dictionary<string, object?>( source ) );
 
 
     /// The invariant text form of an argument value: what it renders as, whichever type carries it.

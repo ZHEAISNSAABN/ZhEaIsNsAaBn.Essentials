@@ -79,6 +79,30 @@ jobs:
           fetch-tags: true    # Prod version guard (tags per released package version)
           persist-credentials: false
 
+      # Secret scanning on every change (ST-SEC-14): local hooks can be skipped
+      # (--no-verify, web-UI edits), CI cannot. Pinned release, checksum verified.
+      - name: Secret scan (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --redact --exit-code 1
+
+      # Workflow security lint (ST-CI-12): complements zh ci, offline. Pinned release,
+      # checksum verified. Informational findings do not fail the step; medium+ do.
+      - name: Workflow lint (zizmor)
+        env:
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+        run: |
+          curl -sSfL -o /tmp/zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  /tmp/zizmor.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/zizmor.tar.gz -C /tmp zizmor
+          /tmp/zizmor --offline .github/workflows/
+
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -128,6 +152,12 @@ jobs:
 
       - name: Restore tools
         run: dotnet tool restore
+
+      # Locked restore (ST-DEP-07): the committed packages.lock.json files are the
+      # resolution; a changed dependency graph fails here instead of drifting into
+      # the build. Build/Test/Pack below run --no-restore/--no-build on this restore.
+      - name: Restore (locked)
+        run: dotnet restore ZhEaIsNsAaBn.Essentials.slnx --locked-mode
 
       # No GitHub cache for ~/.sonar/cache: this runner sits beside the SonarQube server, so the
       # scanner gets its JRE and plugins over the LAN in seconds, and the cache directory persists
@@ -187,7 +217,7 @@ jobs:
 
       - name: Build
         id: build
-        run: dotnet build ZhEaIsNsAaBn.Essentials.slnx -c Release
+        run: dotnet build ZhEaIsNsAaBn.Essentials.slnx -c Release --no-restore
 
       - name: Test
         id: test
@@ -209,7 +239,7 @@ jobs:
       - name: Build documentation
         id: docs
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
         with:
           mode: docfx
           out-dir: docs/docfx/_site
@@ -241,7 +271,7 @@ jobs:
       - name: Build guides
         id: guides
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
         with:
           mode: markdown
           src: artifacts/guides-src
@@ -356,7 +386,7 @@ jobs:
         if: >-
           ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
               && (steps.test.outcome == 'success' || steps.test.outcome == 'failure') }}
-        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-reports@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-reports@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
         with:
           manifest: artifacts/manifest.json
           out-dir: artifacts/site
@@ -378,6 +408,22 @@ jobs:
       - name: Pack
         if: github.event_name == 'push'
         run: dotnet pack src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj -c Release --no-build -o artifacts/packages
+
+      # SBOM for the release (ST-DEP-10): SPDX inventory generated from this run's
+      # exact package output and lock files, kept as a run artifact beside the .nupkg.
+      - name: Generate SBOM
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dotnet tool install --tool-path artifacts/tools Microsoft.Sbom.DotNetTool --version 4.1.13
+          ./artifacts/tools/sbom-tool generate -b artifacts/packages -bc . -pn ZhEaIsNsAaBn.LayerResponse -pv "$PACKAGE_VERSION" -ps ZhEaIsNsAaBn
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.ref_name }}-${{ github.run_number }}
+          path: artifacts/packages/_manifest/spdx_2.2/manifest.spdx.json
+          if-no-files-found: error
 
       - name: Upload packages
         if: github.event_name == 'push'
@@ -502,7 +548,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     permissions:
       actions: read   # download this run's artifacts
-    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-reports.yml@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-reports.yml@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
     with:
       site-present: ${{ needs.build.outputs.site }}
       pages-project: zheaisnsaabn-reports-essentials
@@ -528,7 +574,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     permissions:
       actions: read   # download this run's artifacts
-    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
     with:
       site-present: ${{ needs.build.outputs.docs }}
       pages-project: zheaisnsaabn-docs-layerresponse

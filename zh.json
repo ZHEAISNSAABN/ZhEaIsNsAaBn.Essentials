@@ -9,7 +9,7 @@
     "--allowlist",
     ".config/sonar-drift-allowlist.json",
     "--fail-on",
-    "never",
+    "material",
     "--summary-only"
   ]
 }
