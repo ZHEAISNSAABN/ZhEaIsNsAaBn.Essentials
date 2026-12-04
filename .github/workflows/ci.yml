@@ -92,7 +92,9 @@ jobs:
           /tmp/gitleaks detect --source . --redact --exit-code 1
 
       # Workflow security lint (ST-CI-12): complements zh ci, offline. Pinned release,
-      # checksum verified. Informational findings do not fail the step; medium+ do.
+      # checksum verified. --min-severity low: informational findings (e.g. the
+      # trusted-publishing note on the GitHub Packages push, which cannot use OIDC)
+      # do not fail the step; low and above do.
       - name: Workflow lint (zizmor)
         env:
           ZIZMOR_VERSION: 1.33.1
@@ -101,7 +103,7 @@ jobs:
           curl -sSfL -o /tmp/zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
           echo "${ZIZMOR_SHA256}  /tmp/zizmor.tar.gz" | sha256sum -c -
           tar -xzf /tmp/zizmor.tar.gz -C /tmp zizmor
-          /tmp/zizmor --offline .github/workflows/
+          /tmp/zizmor --offline --min-severity low .github/workflows/
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
