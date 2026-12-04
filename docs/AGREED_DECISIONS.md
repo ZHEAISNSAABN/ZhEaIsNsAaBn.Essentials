@@ -300,7 +300,10 @@ freezes the public API. Decisions taken while fixing:
   copies (constructor and `with`), so an error's hash cannot move. Empty/whitespace
   codes are rejected everywhere except `Error.None`'s own JSON shape.
 - **CI hardening (HIGH 2-3, LOW 9, 12):** locked restore (`--locked-mode`, build
-  `--no-restore`); gitleaks secret scan and zizmor workflow lint as pinned,
+  `--no-restore`) with the SDK pinned exactly (`global.json` rollForward `disable`):
+  the implicit ILLink.Tasks version follows the SDK servicing line, so a floating SDK
+  breaks locked restore on every servicing bump (NU1004, hit on this PR's first CI
+  runs); SDK bumps are now deliberate (edit global.json + refresh the lock files); gitleaks secret scan and zizmor workflow lint as pinned,
   checksum-verified steps; SBOM (SPDX) generated per run beside the package;
   BuildReports pins carry branch/date comments. Dependency review and CodeQL are
   recorded as OVERRIDEs (private repo, no GHAS) with SonarQube taint as the
