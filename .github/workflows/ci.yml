@@ -1,19 +1,31 @@
-# ZhEaIsNsAaBn.Essentials CI — adapted from ZhEaIsNsAaBn.Libraries.V1 (.github/workflows/ci.yml),
+# ZhEaIsNsAaBn.Essentials CI - adapted from ZhEaIsNsAaBn.Libraries.V1 (.github/workflows/ci.yml),
 # simplified for this repo: one small solution, no affected-projects diff (the whole solution
 # builds and tests on every run), no Allure, no DbSeeder performance checks.
 # Reports: BuildReports slug "essentials" at https://hassanragai.dev/BuildReports/essentials/
-# Documentations: DocFX site, per package, at https://hassanragai.dev/Documentations/
-# (Cloudflare Pages project zheaisnsaabn-docs, served by a Worker route like uikit-proxy;
-# the Worker route is a one-time manual setup — until then the site lives at
-# https://zheaisnsaabn-docs.pages.dev).
+# (bare = Prod, fallback Dev; branches /dev/, /uat/, /prod/; Prod versions /prod/<version>/).
+# Documentations: this repo builds LayerResponse's API docs + guide from its own source and
+# pushes them to its own docs Pages project (zheaisnsaabn-docs-layerresponse), served at
+# https://hassanragai.dev/Documentations/Essentials/LayerResponse/ by the documentations-proxy Worker
+# (route hassanragai.dev/Documentations*, one-time manual setup - until then the site lives
+# at https://zheaisnsaabn-docs-layerresponse.pages.dev). The hub (guides + landing) lives in
+# ZhEaIsNsAaBn.Documentations; no repo reads another repo, so there is no GH_PAT here.
 #
-# Repo settings (all set — verified by the first Dev run, 2026-11-28; listed here so the next repo copies them):
+# Repo settings (all set - verified by the first Dev run, 2026-11-28; listed here so the next repo copies them):
 # - Variables: SONAR_HOST_URL, SONAR_PROJECT_KEY (= the key in sonar-project.properties),
-#   CLOUDFLARE_ACCOUNT_ID, REPORTS_KV_ID
+#   CLOUDFLARE_ACCOUNT_ID, REPORTS_KV_ID, CLOUDFLARE_KV_DOCS_ID
 # - Secrets: SONAR_TOKEN, SONAR_BADGE_TOKEN
-# - Environment "reports" (deployment branches: Dev only): secret CLOUDFLARE_API_TOKEN
+# - Environment "reports" (deployment branches: Dev, UAT, Prod - the deploy jobs run on all
+#   three; widen the environment's deployment branches before the first UAT/Prod run):
+#   secret CLOUDFLARE_API_TOKEN
 # - Secrets for publishing: NUGET_PRIVATE_FEED_URL, NUGET_PRIVATE_FEED_API_KEY
-#   (GitHub Packages, Dev/UAT). nuget.org publishing on Prod is commented out until 0.9.0 is ready.
+#   (GitHub Packages, Dev/UAT) and NUGET_USER (the nuget.org profile name, for trusted
+#   publishing on Prod - no stored nuget.org API key; see the publish-nuget job).
+# - Environment "nuget-org" (required reviewer: Hassan - a Prod publish waits for his approval;
+#   the nuget.org trusted-publishing policy must name this environment).
+# Reports and docs publishing goes through the reusable publisher in ZhEaIsNsAaBn.BuildReports
+# (build-reports / build-docs actions + publish-reports / publish-docs reusable workflows, all
+# pinned by full SHA below): this workflow builds the sites, the publisher deploys them to this
+# repo's own Pages projects and registers them in KV. See docs/PUBLISHER.md in that repo.
 name: CI
 
 on:
@@ -38,7 +50,10 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
-  SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+  # Home-runner jobs reach SonarQube over the LAN; SONAR_HOST_URL_LAN wins when set (today
+  # SONAR_HOST_URL itself holds the LAN address - the fallback keeps this working if it ever
+  # becomes the public URL).
+  SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL_LAN || vars.SONAR_HOST_URL }}
   SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
 
 jobs:
@@ -50,22 +65,76 @@ jobs:
     permissions:
       contents: read
     outputs:
+      status: ${{ steps.status.outputs.status }}
       site: ${{ steps.site.outcome == 'success' }}
-      docs: ${{ steps.docs.outcome == 'success' }}
+      docs: ${{ steps.docs.outcome == 'success' && steps.guides.outcome == 'success' }}
       sonar: ${{ steps.base.outputs.sonar }}
+      package_version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true    # Prod version guard (tags per released package version)
+          persist-credentials: false
+
+      # Secret scanning on every change (ST-SEC-14): local hooks can be skipped
+      # (--no-verify, web-UI edits), CI cannot. Pinned release, checksum verified.
+      - name: Secret scan (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --redact --exit-code 1
+
+      # Workflow security lint (ST-CI-12): complements zh ci, offline. Pinned release,
+      # checksum verified. --min-severity low: informational findings (e.g. the
+      # trusted-publishing note on the GitHub Packages push, which cannot use OIDC)
+      # do not fail the step; low and above do.
+      - name: Workflow lint (zizmor)
+        env:
+          ZIZMOR_VERSION: 1.33.1
+          ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL -o /tmp/zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  /tmp/zizmor.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/zizmor.tar.gz -C /tmp zizmor
+          /tmp/zizmor --offline --min-severity low .github/workflows/
+
+      # SlopThreshold house checks (zh): tags, chars, ci and drift gate every run, so
+      # local hooks are no longer the only enforcement. metrics/health stay advisory
+      # (network-dependent), so they are skipped here; the tools pin is hash-verified.
+      - name: SlopThreshold (zh check)
+        id: zh
+        shell: bash
+        env:
+          # zh drift reads the SonarQube quality profile; without the token it 401s.
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          bash scripts/install-tools.sh
+          bash scripts/zh.sh check --skip metrics,health
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x          # runtime for the net8.0 tests
           global-json-file: global.json  # SDK 10.0.100, rollForward latestFeature
+
+      # The version this run ships (Prod only, but cheap to read always): the package
+      # VersionPrefix, e.g. 0.9.0. Read here, early, so the output exists even when the
+      # build fails later - the publish jobs register failed runs too. The publisher
+      # derives the Prod version-snapshot branches from this version (v0-9-0 for reports,
+      # v-layerresponse-0-9-0 for docs; dashes, so the Pages wildcard certificate covers both).
+      - name: Resolve package version
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj | head -1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Version suffix
         shell: bash
@@ -83,12 +152,12 @@ jobs:
         id: base
         shell: bash
         run: |
-          # sonar: Dev pushes and manual Dev runs (branch analysis on Dev) and PRs to Dev
-          # (pull-request analysis — stored separately in SonarQube, it does NOT overwrite
-          # the Dev branch analysis). UAT / Prod are never analysed.
+          # sonar: Dev, UAT and Prod pushes and manual runs (branch analysis on each
+          # branch) and PRs to Dev (pull-request analysis - stored separately in
+          # SonarQube, it does NOT overwrite the Dev branch analysis).
           sonar=false
-          if [[ "${GITHUB_REF_NAME}" == "Dev" && ( "${GITHUB_EVENT_NAME}" == "push" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ) ]]; then
-            echo "Dev + SonarQube: the whole solution is analysed."
+          if [[ ( "${GITHUB_REF_NAME}" == "Dev" || "${GITHUB_REF_NAME}" == "UAT" || "${GITHUB_REF_NAME}" == "Prod" ) && ( "${GITHUB_EVENT_NAME}" == "push" || "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ) ]]; then
+            echo "${GITHUB_REF_NAME} + SonarQube: the whole solution is analysed."
             sonar=true
           elif [[ "${GITHUB_EVENT_NAME}" == "pull_request" && "${GITHUB_BASE_REF}" == "Dev" ]]; then
             echo "PR to Dev + SonarQube: pull-request analysis (does not touch the Dev branch analysis)."
@@ -99,18 +168,24 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
-      - name: Restore SonarQube cache
-        if: steps.base.outputs.sonar == 'true'
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.sonar/cache
-          key: sonar-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: sonar-${{ runner.os }}-
+      # Locked restore (ST-DEP-07): the committed packages.lock.json files are the
+      # resolution; a changed dependency graph fails here instead of drifting into
+      # the build. Build/Test/Pack below run --no-restore/--no-build on this restore.
+      - name: Restore (locked)
+        run: dotnet restore ZhEaIsNsAaBn.Essentials.slnx --locked-mode
 
-      # SonarQube gate: Dev pushes and manual Dev runs (branch analysis on Dev) and PRs to Dev
-      # (pull-request analysis — stored per PR in SonarQube, it does NOT overwrite Dev's).
-      # Wraps Build and Test; "SonarQube end" waits for the gate and fails the job on
-      # a red gate. S1135 (TODO comments) is ignored in the workflows and in C#: open work is tracked as GitHub issues.
+      # No GitHub cache for ~/.sonar/cache: this runner sits beside the SonarQube server, so the
+      # scanner gets its JRE and plugins over the LAN in seconds, and the cache directory persists
+      # on the runner between runs anyway. Syncing it to GitHub cost a ~442 MB upload per run
+      # (per-run cache key) and stalled jobs when the home-to-blob path broke (2026-12-03, runs
+      # 47081443131 and 47085149554: cache save frozen at 0 bytes, DNS EAI_AGAIN on
+      # productionresultssa*.blob.core.windows.net - while the analysis itself was fine).
+
+      # SonarQube gate: Dev, UAT and Prod pushes and manual runs (branch analysis on each
+      # branch) and PRs to Dev (pull-request analysis - stored per PR in SonarQube, it does
+      # NOT overwrite Dev's). Wraps Build and Test; "SonarQube end" waits for the gate and
+      # fails the job on a red gate. S1135 (TODO comments) is ignored in the workflows and
+      # in C#: open work is tracked as GitHub issues.
       - name: SonarQube begin
         id: sonar
         if: steps.base.outputs.sonar == 'true'
@@ -119,21 +194,25 @@ jobs:
           # The PR expressions as environment variables, NOT interpolated into the run
           # block: github.event.pull_request.head.ref is user-controlled (a PR author
           # picks the branch name), so interpolating it would be script injection
-          # (SonarQube githubactions:S7630, BLOCKER — it failed PR #2's gate).
-          # As env vars the values are data, never shell code.
+          # (SonarQube githubactions:S7630, BLOCKER - it failed PR #2's gate).
+          # As env vars the values are data, never shell code. Same for the branch name.
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
           PR_BASE: ${{ github.event.pull_request.base.ref }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          # Pull-request analysis needs the PR number / branch / base; on Dev runs the
-          # array stays empty and the analysis is the plain branch analysis on Dev.
-          pr_args=()
+          # Pull-request analysis needs the PR number / branch / base; a branch run needs
+          # its branch name (Dev is the main branch in SonarQube; UAT and Prod get their
+          # own branch analysis the first time they run).
+          sonar_args=()
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
-            pr_args+=(
+            sonar_args+=(
               "-d:sonar.pullrequest.key=${PR_NUMBER}"
               "-d:sonar.pullrequest.branch=${PR_BRANCH}"
               "-d:sonar.pullrequest.base=${PR_BASE}"
             )
+          else
+            sonar_args+=( "-d:sonar.branch.name=${BRANCH}" )
           fi
           dotnet sonarscanner begin \
             -k:"${SONAR_PROJECT_KEY}" \
@@ -141,6 +220,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
+            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \
@@ -148,11 +228,11 @@ jobs:
             -d:sonar.issue.ignore.multicriteria.todo.resourceKey=.github/workflows/** \
             -d:sonar.issue.ignore.multicriteria.cstodo.ruleKey=csharpsquid:S1135 \
             -d:sonar.issue.ignore.multicriteria.cstodo.resourceKey=**/*.cs \
-            "${pr_args[@]}"
+            "${sonar_args[@]}"
 
       - name: Build
         id: build
-        run: dotnet build ZhEaIsNsAaBn.Essentials.slnx -c Release
+        run: dotnet build ZhEaIsNsAaBn.Essentials.slnx -c Release --no-restore
 
       - name: Test
         id: test
@@ -161,21 +241,68 @@ jobs:
           --logger trx --results-directory artifacts/test-results
           --collect "XPlat Code Coverage" --settings tests/coverage.runsettings
 
-      # Documentation (DocFX, docs/docfx): API reference from the XML docs + the per-package
-      # pages, themed with the UiKit Sunset theme. Runs on every run, so a broken docfx.json
-      # or a missing XML doc fails the build the same way a broken test does. The site is
-      # uploaded as an artifact and deployed by the deploy job on Dev runs only.
+      # Documentation (DocFX, docs/docfx): LayerResponse's API reference from the XML docs
+      # + the package guide, themed with the UiKit Sunset theme. This is the package's own
+      # site - the hub (landing + guides for all packages) lives in ZhEaIsNsAaBn.Documentations.
+      # Runs on every run, so a broken docfx.json or a missing XML doc fails the build the
+      # same way a broken test does. The site is uploaded as an artifact and published by the
+      # publish-docs job on Dev, UAT and Prod runs. Built by the publisher's build-docs
+      # action (docfx mode): it copies the shared Sunset template into
+      # docs/docfx/templates/zheaisnsaabn (the local copy is gone - one template, in
+      # BuildReports), restores the dotnet tools and runs DocFX. The Setup .NET step above
+      # is the caller's half of that contract.
       - name: Build documentation
         id: docs
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: dotnet tool run docfx docs/docfx/docfx.json
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+        with:
+          mode: docfx
+          out-dir: docs/docfx/_site
+          docfx-config: docs/docfx/docfx.json
+          template-target-dir: docs/docfx/templates/zheaisnsaabn
+
+      # Guides: this repo's agreed decisions and style guide, rendered by the publisher's
+      # Markdown builder into the docs site under guides/ (linked from the docs index).
+      # Same run-on-every-run rule as the API docs: a broken guide edit fails the build.
+      # clean stays false so the guides merge into the DocFX output instead of replacing it.
+      # The branch switcher points at this package's docs base, like the links in
+      # docs/docfx/index.md; the staged sources are flat, so there is no guides/ prefix
+      # inside them to group under a Guides nav section.
+      - name: Stage guides
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
+        run: |
+          mkdir -p artifacts/guides-src
+          cp docs/AGREED_DECISIONS.md docs/STYLE_GUIDE.md artifacts/guides-src/
+          cat > artifacts/guides-src/index.md <<'EOF'
+          # Guides
+
+          The rules this repo is built under, rendered from the Markdown in `docs/`:
+
+          - [Agreed decisions](AGREED_DECISIONS.md) - what was agreed for this repo and why
+          - [Style guide](STYLE_GUIDE.md) - how the code follows those decisions
+          EOF
+
+      - name: Build guides
+        id: guides
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+        with:
+          mode: markdown
+          src: artifacts/guides-src
+          out-dir: docs/docfx/_site/guides
+          title: ZhEaIsNsAaBn.LayerResponse guides
+          branch: ${{ github.ref_name }}
+          commit: ${{ github.sha }}
+          clean: 'false'
+          guides-prefix: ''
+          switcher-base: https://hassanragai.dev/Documentations/Essentials/LayerResponse
 
       - name: Upload docs site
         if: >-
-          ${{ !cancelled() && github.ref_name == 'Dev'
-              && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-              && steps.docs.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+          ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+              && steps.docs.outcome == 'success' && steps.guides.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-site
           path: docs/docfx/_site
@@ -190,17 +317,9 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet sonarscanner end -d:sonar.token="${SONAR_TOKEN}"
 
-      # Saved even when the gate is red: the plugins and the JRE are what the next run must not re-download.
-      - name: Save SonarQube cache
-        if: ${{ !cancelled() && steps.sonar.outcome == 'success' }}
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.sonar/cache
-          key: sonar-${{ runner.os }}-${{ github.run_id }}
-
       - name: Upload test results
         if: failure() && steps.test.outcome == 'failure'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
           path: artifacts/test-results/**/*.trx
@@ -222,98 +341,89 @@ jobs:
 
       - name: Upload coverage report
         if: ${{ !cancelled() && (steps.test.outcome == 'success' || steps.test.outcome == 'failure') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
           path: artifacts/coverage
           if-no-files-found: ignore
 
-      # Site: index.html + 404.html (build/pages), coverage/ (+ badge_linecoverage.svg); every link relative.
-      # Only from Dev pushes / manual Dev runs where tests ran, never from a pull request.
-      - name: Reports site
-        id: site
+      # Reports site: built by the publisher's build-reports action (zhpublish) from the
+      # manifest below - the Sunset landing with the branch switcher, the coverage card
+      # and report (ReportGenerator output incl. its badges), the static SonarQube
+      # summary (badges + measures for this run's branch, fetched by the action; the
+      # site never links to the server) and the GitHub footer. It replaces the
+      # hand-written build/pages landing and the curl/jq Sonar steps. From Dev, UAT and
+      # Prod pushes / manual runs where tests ran, never from a pull request. A Sonar
+      # API hiccup must not fail the build: the action renders a visible FAIL card and
+      # still exits 0. Coverage stays report-only (threshold 0: the card shows the
+      # percent, it never gates).
+      - name: Write reports manifest
+        id: manifest
         if: >-
-          ${{ !cancelled() && github.ref_name == 'Dev'
-              && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+          ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
               && (steps.test.outcome == 'success' || steps.test.outcome == 'failure') }}
         shell: bash
-        run: |
-          rm -rf artifacts/site
-          mkdir -p artifacts/site
-          cp build/pages/index.html build/pages/404.html artifacts/site/
-          cp -r artifacts/coverage artifacts/site/coverage
-
-      # sonar/: static copies of the badges and a summary page, so the site never links to the server.
-      # Pinned to branch=Dev. Values are metric keys and numbers from our own server; no token is written to the site.
-      # A Sonar API hiccup must not fail the build: the site then goes out without sonar/.
-      - name: SonarQube badges and summary
-        if: ${{ !cancelled() && steps.site.outcome == 'success' && (steps.sonar_end.outcome == 'success' || steps.sonar_end.outcome == 'failure') }}
-        continue-on-error: true
-        shell: bash
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_BADGE_TOKEN: ${{ secrets.SONAR_BADGE_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          ZH_OUTCOME: ${{ steps.zh.outcome }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
         run: |
-          out=artifacts/site/sonar
-          mkdir -p "${out}"
-          for m in alert_status coverage bugs vulnerabilities code_smells duplicated_lines_density; do
-            curl -sf "${SONAR_HOST_URL%/}/api/project_badges/measure?project=${SONAR_PROJECT_KEY}&branch=Dev&metric=${m}&token=${SONAR_BADGE_TOKEN}" \
-                 -o "${out}/${m}.svg" || echo "::warning title=Sonar badge::${m}.svg not downloaded"
-          done
+          if [ "$ZH_OUTCOME" = "success" ]; then
+            zh_status=pass; zh_message="zh gate passing"
+          else
+            zh_status=fail; zh_message="zh gate failing"
+          fi
+          if [ "$TEST_OUTCOME" = "success" ]; then
+            status=passed; report_status=pass; summary="All tests passed"
+            echo "All tests passed on $BRANCH ($COMMIT)." > artifacts/unit-tests.txt
+          else
+            status=failed; report_status=fail; summary="Tests failed - see the CI run for details"
+            echo "Tests failed on $BRANCH ($COMMIT). See the CI run for the failing tests." > artifacts/unit-tests.txt
+          fi
+          # The XPlat collector writes artifacts/test-results/<guid>/coverage.cobertura.xml;
+          # the action parses the percent from that one file (empty = no coverage card data).
+          COVERAGE_FILE="$(find artifacts/test-results -name coverage.cobertura.xml -print -quit 2>/dev/null || true)"
+          echo "coverage_file=$COVERAGE_FILE" >> "$GITHUB_OUTPUT"
+          jq -n \
+            --arg version "$VERSION" \
+            --arg branch "$BRANCH" \
+            --arg commit "$COMMIT" \
+            --arg status "$status" \
+            --arg report_status "$report_status" \
+            --arg summary "$summary" \
+            --arg zh_status "$zh_status" \
+            --arg zh_message "$zh_message" \
+            '{project: {name: "ZhEaIsNsAaBn.Essentials", slug: "essentials", version: $version,
+                         branch: $branch, commit: $commit, status: $status,
+                         repoUrl: "https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials"},
+              reports: [{slug: "unit-tests", title: "Unit tests", status: $report_status,
+                          summary: $summary, textFile: "unit-tests.txt"}],
+              coverage: {threshold: 0, href: "coverage/"},
+              badges: [{slug: "version", label: "version", message: ("v" + $version), status: "info"},
+                       {slug: "slopthreshold", label: "SlopThreshold", message: $zh_message, status: $zh_status, icon: "brand"}]}' \
+            > artifacts/manifest.json
 
-          auth=( -H "Authorization: Bearer ${SONAR_TOKEN}" )
-          gate="$( curl -sf "${auth[@]}" "${SONAR_HOST_URL%/}/api/qualitygates/project_status?projectKey=${SONAR_PROJECT_KEY}&branch=Dev" )"
-          meas="$( curl -sf "${auth[@]}" "${SONAR_HOST_URL%/}/api/measures/component?component=${SONAR_PROJECT_KEY}&branch=Dev&metricKeys=coverage,bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines_density,ncloc,reliability_rating,security_rating,sqale_rating" )"
-
-          jq -n --argjson g "${gate}" --argjson m "${meas}" --arg sha "${GITHUB_SHA}" --arg at "$( date -u +%FT%TZ )" '{
-            gate:       $g.projectStatus.status,
-            commit:     $sha,
-            analysedAt: $at,
-            measures:   ( $m.component.measures | map( { ( .metric ): .value } ) | add )
-          }' > "${out}/summary.json"
-
-          gate_status="$( jq -r .gate "${out}/summary.json" )"
-          rows="$( jq -r '.measures | to_entries[] | "<tr><td>\(.key)</td><td>\(.value)</td></tr>"' "${out}/summary.json" )"
-
-          cat > "${out}/index.html" <<HTML
-          <!DOCTYPE html>
-          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-          <meta name="color-scheme" content="dark">
-          <meta name="theme-color" content="#15121A">
-          <title>SonarQube summary</title>
-          <link rel="icon" href="https://hassanragai.dev/uikit/brand/logo/favicon.ico">
-          <link rel="stylesheet" href="https://hassanragai.dev/uikit/themes/sunset.css">
-          <style>
-            body{font:15px/1.5 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px}
-            header.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
-            header.brand img{width:36px;height:36px;flex:none;border-radius:8px}
-            header.brand a{color:var(--zh-text);font-weight:700;text-decoration:none}
-            header.brand a:hover{color:var(--zh-amber)}
-            header.brand span{color:var(--zh-faint);font-size:.9rem}
-            .rule{height:3px;border:0;border-radius:2px;margin:0 0 28px;background:var(--zh-gradient)}
-            table{border-collapse:collapse;width:100%} td{padding:6px 10px;border-bottom:1px solid var(--zh-line)} .badges img{margin:0 6px 6px 0}
-            strong{color:var(--zh-amber)}
-          </style></head><body>
-          <header class="brand">
-            <a href="https://hassanragai.dev/"><img src="https://hassanragai.dev/uikit/brand/logo/ribbon-64.png" alt="ZhEaIsNsAaBn ribbon logo" width="36" height="36"></a>
-            <a href="https://hassanragai.dev/">hassanragai.dev</a>
-            <span>/ BuildReports</span>
-          </header>
-          <hr class="rule">
-          <p><a href="../">← Back</a></p>
-          <h1>SonarQube summary</h1>
-          <p>Quality gate: <strong>${gate_status}</strong> · commit <code>${GITHUB_SHA:0:7}</code></p>
-          <div class="badges">
-            <img src="alert_status.svg" alt=""><img src="coverage.svg" alt=""><img src="bugs.svg" alt="">
-            <img src="vulnerabilities.svg" alt=""><img src="code_smells.svg" alt=""><img src="duplicated_lines_density.svg" alt="">
-          </div>
-          <table>${rows}</table>
-          </body></html>
-          HTML
+      - name: Build reports site
+        id: site
+        if: >-
+          ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+              && (steps.test.outcome == 'success' || steps.test.outcome == 'failure') }}
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-reports@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+        with:
+          manifest: artifacts/manifest.json
+          out-dir: artifacts/site
+          coverage-dir: artifacts/coverage
+          coverage-file: ${{ steps.manifest.outputs.coverage_file }}
+          sonar-host-url: ${{ vars.SONAR_HOST_URL }}
+          sonar-project-key: ${{ vars.SONAR_PROJECT_KEY }}
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
+          sonar-badge-token: ${{ secrets.SONAR_BADGE_TOKEN }}
 
       - name: Upload reports site
         if: ${{ !cancelled() && steps.site.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-site
           path: artifacts/site
@@ -323,190 +433,188 @@ jobs:
         if: github.event_name == 'push'
         run: dotnet pack src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj -c Release --no-build -o artifacts/packages
 
+      # SBOM for the release (ST-DEP-10): SPDX inventory generated from this run's
+      # exact package output and lock files, kept as a run artifact beside the .nupkg.
+      - name: Generate SBOM
+        if: github.event_name == 'push'
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dotnet tool install --tool-path artifacts/tools Microsoft.Sbom.DotNetTool --version 4.1.13
+          ./artifacts/tools/sbom-tool generate -b artifacts/packages -bc . -pn ZhEaIsNsAaBn.LayerResponse -pv "$PACKAGE_VERSION" -ps ZhEaIsNsAaBn
+
+      - name: Upload SBOM
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.ref_name }}-${{ github.run_number }}
+          path: artifacts/packages/_manifest/spdx_2.2/manifest.spdx.json
+          if-no-files-found: error
+
       - name: Upload packages
         if: github.event_name == 'push'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages-${{ github.ref_name }}-${{ github.run_number }}
           path: |
             artifacts/packages/*.nupkg
             artifacts/packages/*.snupkg
 
-  # Pushes the packages build packed and uploaded. The only job with packages: write; runs only after a fully green build
-  # (tests and quality gate), so a red run never publishes.
+      # The run outcome the publish jobs register: passed only when every step above
+      # succeeded (the old deploy job read the same fact from the build job result).
+      # Runs even after a failure, so the output exists for failed runs too.
+      - name: Run status
+        id: status
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Pushes the packages build packed and uploaded. Runs only after a fully green build (tests and
+  # quality gate), so a red run never publishes. Dev/UAT go to GitHub Packages.
   publish:
-    name: Publish packages
+    name: Publish packages (GitHub Packages)
     needs: build
     if: github.event_name == 'push' && (github.ref_name == 'Dev' || github.ref_name == 'UAT')
     runs-on: [ self-hosted, home ]
     timeout-minutes: 10
     permissions:
-      packages: write   # push to GitHub Packages
+      packages: write   # push to GitHub Packages (Dev/UAT)
     steps:
       - name: Download packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packages-${{ github.ref_name }}-${{ github.run_number }}
           path: artifacts/packages
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
       - name: Push to GitHub Packages (Dev, UAT)
+        env:
+          NUGET_PRIVATE_FEED_URL: ${{ secrets.NUGET_PRIVATE_FEED_URL }}
+          NUGET_PRIVATE_FEED_API_KEY: ${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}
         run: >
           dotnet nuget push "artifacts/packages/*.nupkg"
-          --source "${{ secrets.NUGET_PRIVATE_FEED_URL }}"
-          --api-key "${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}"
+          --source "$NUGET_PRIVATE_FEED_URL"
+          --api-key "$NUGET_PRIVATE_FEED_API_KEY"
           --skip-duplicate
 
-      # - name: Push to nuget.org (Prod)
-      #   if: github.event_name == 'push' && github.ref_name == 'Prod'
-      #   run: >
-      #     dotnet nuget push "artifacts/packages/*.nupkg"
-      #     --source https://api.nuget.org/v3/index.json
-      #     --api-key "${{ secrets.NUGET_ORG_API_KEY }}"
-      #   (no --skip-duplicate: Prod packs only the changed package, whose new version the guard checked.
-      #    Uncomment when 0.9.0 is ready to go public.)
-
-  # Reports: Cloudflare Pages project zheaisnsaabn-reports-essentials, production branch Dev, served at
-  # https://hassanragai.dev/BuildReports/essentials/ by the build-report-proxy Worker. Every Dev run SonarQube analyses
-  # registers itself in the KV registry, failed runs included; the site is deployed when the build made one (tests ran).
-  # A build that failed before its tests registers as failed and keeps the previous site.
-  # One Pages project per repo: Libraries V1 used to share zheaisnsaabn-reports with Essentials, and the first
-  # Essentials Dev run (2026-11-28) overwrote the Libraries site — /BuildReports/library/ served Essentials and
-  # the Libraries Allure page was gone. Essentials got its own project (this one); Libraries keeps
-  # zheaisnsaabn-reports and gets its site back on its next Dev run.
-  # Documentations: the DocFX site goes to its own Pages project (zheaisnsaabn-docs) in the same job,
-  # served at https://hassanragai.dev/Documentations/ once the Worker route exists (one-time manual setup).
-  deploy:
-    name: Publish reports
+  # Prod publishes to nuget.org via trusted publishing (OIDC - no stored API key; the policy on
+  # nuget.org names this repo, this workflow file and the nuget-org environment). The environment
+  # requires a manual approval, so a merge to Prod never publishes on its own: published versions
+  # cannot be deleted. The OIDC token this job can mint (id-token: write) is exchanged for a 1-hour
+  # API key. The policy (account ZhEaIsNsAaBn -> Trusted Publishing) must name repository owner
+  # ZHEAISNSAABN, repository ZhEaIsNsAaBn.Essentials, workflow file ci.yml, environment nuget-org.
+  # This repo is private, so a new policy is only temporarily active for 7 days until the first
+  # successful publish locks it in - create (or restart) it right before a Prod release.
+  publish-nuget:
+    name: Publish to nuget.org (Prod)
     needs: build
-    # Dev pushes / manual Dev runs only. The build job's `sonar` output is also true on PRs
-    # (pull-request analysis), so it cannot be the deploy trigger — a PR must never deploy
-    # or register itself in the reports index.
-    if: ${{ !cancelled() && github.ref_name == 'Dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: github.event_name == 'push' && github.ref_name == 'Prod'
     runs-on: [ self-hosted, home ]
     timeout-minutes: 10
-    # The only job with the Cloudflare token (environment "reports"); no write permission on the repository.
+    environment: nuget-org
     permissions:
-      actions: read   # download this run's artifact
-    environment:
-      name: reports
-      url: https://hassanragai.dev/BuildReports/essentials/
-    concurrency:
-      group: reports
-      cancel-in-progress: false
-    env:
-      SLUG: essentials
-      PAGES_PROJECT: zheaisnsaabn-reports-essentials
-      PROJECT_NAME: ZhEaIsNsAaBn.Essentials
+      id-token: write   # OIDC token for nuget.org trusted publishing (Prod)
     steps:
-      - name: Download reports site
-        if: needs.build.outputs.site == 'true'
-        uses: actions/download-artifact@v8
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: reports-site
-          path: artifacts/site
+          name: packages-${{ github.ref_name }}-${{ github.run_number }}
+          path: artifacts/packages
 
-      # Cloudflare Pages rejects files over 25 MiB: drop anything over 24 MiB (margin) and warn per file, so the deploy
-      # still goes out. find -size rounds up to whole MiB, so +24M means more than exactly 24 MiB.
-      - name: Drop files over 24 MiB
-        if: needs.build.outputs.site == 'true'
-        shell: bash
-        run: |
-          while IFS= read -r -d '' file; do
-            echo "::warning title=Dropped from reports site::${file#artifacts/site/} ($(stat -c %s "${file}") bytes)"
-            rm -f "${file}"
-          done < <(find artifacts/site -type f -size +24M -print0)
-
-      # --branch = the pushed branch (always Dev here: only Dev runs publish). The Pages project's production branch is Dev,
-      # so this is the production deployment, i.e. the registry origin https://zheaisnsaabn-reports-essentials.pages.dev.
-      # The project is created by the step below on the first run (`pages deploy` never creates a project).
-      - name: Create reports Pages project if missing
-        if: needs.build.outputs.site == 'true'
-        # Same pattern as the docs project create: the create fails when the project already
-        # exists, so that failure is expected and ignored; the deploy step below is the real check.
-        continue-on-error: true
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create ${{ env.PAGES_PROJECT }} --production-branch Dev
+          dotnet-version: 10.0.x
 
-      - name: Deploy to Cloudflare Pages
-        if: needs.build.outputs.site == 'true'
-        # v4.1.3, released 2026-09-24. Pinned to the release's COMMIT (refs/tags/v4.1.3^{}); 2ef9f398… is the annotated tag object.
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+      - name: NuGet login (OIDC -> temp API key)
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: login
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy artifacts/site --project-name=${{ env.PAGES_PROJECT }} --branch=${{ github.ref_name }}
+          user: ${{ secrets.NUGET_USER }} # nuget.org profile name (ZhEaIsNsAaBn), NOT the email
 
-      # Documentations: the DocFX site, per package, to its own Pages project (zheaisnsaabn-docs).
-      # `pages deploy` does NOT create a project — it fails with "The Pages project does not exist"
-      # (first Dev run, 2026-11-28). The step below creates it once; the command fails when the
-      # project already exists, so that failure is expected and ignored. Served at
-      # https://hassanragai.dev/Documentations/ by a Worker route (one-time manual setup,
-      # like uikit-proxy) — until that route exists the site lives at
-      # https://zheaisnsaabn-docs.pages.dev. Same 25 MiB file limit as the reports site.
-      - name: Download docs site
-        if: needs.build.outputs.docs == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-site
-          path: artifacts/docs
-
-      - name: Drop docs files over 24 MiB
-        if: needs.build.outputs.docs == 'true'
-        shell: bash
-        run: |
-          while IFS= read -r -d '' file; do
-            echo "::warning title=Dropped from docs site::${file#artifacts/docs/} ($(stat -c %s "${file}") bytes)"
-            rm -f "${file}"
-          done < <(find artifacts/docs -type f -size +24M -print0)
-
-      - name: Create docs Pages project if missing
-        if: needs.build.outputs.docs == 'true'
-        # `pages deploy` never creates the project; without this the first Dev run fails.
-        # The create fails when the project already exists — that is the normal case after
-        # the first run, so the failure is expected and ignored; the deploy step below is
-        # the real check. Via the wrangler-action, not npx: SonarQube githubactions:S6505
-        # flags npx on-demand installs, and it failed PR #2's gate on this step.
-        continue-on-error: true
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create zheaisnsaabn-docs --production-branch Dev
-
-      - name: Deploy docs to Cloudflare Pages
-        if: needs.build.outputs.docs == 'true'
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy artifacts/docs --project-name=zheaisnsaabn-docs --branch=${{ github.ref_name }}
-
-      # The "add itself" step: one KV key, project:essentials, built with jq. status = failed when the build job failed
-      # (tests, build or the quality gate). Runs even when the deploy failed, so the index shows the real status.
-      - name: Register project
-        if: ${{ !cancelled() }}
-        shell: bash
+      - name: Push to nuget.org (Prod)
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          REPORTS_KV_ID: ${{ vars.REPORTS_KV_ID }}
-          BUILD_RESULT: ${{ needs.build.result }}
-        run: |
-          status=passed
-          if [[ "${BUILD_RESULT}" != "success" ]]; then status=failed; fi
-          entry="$( jq -cn --arg name "${PROJECT_NAME}" --arg slug "${SLUG}" \
-                           --arg origin "https://${PAGES_PROJECT}.pages.dev" \
-                           --arg branch "${GITHUB_REF_NAME}" --arg commit "${GITHUB_SHA}" \
-                           --arg status "${status}" --arg at "$( date -u +%FT%TZ )" \
-                           '{name:$name,slug:$slug,origin:$origin,branch:$branch,commit:$commit,status:$status,updatedAt:$at}' )"
-          echo "Registering project:${SLUG} -> ${entry}"
-          # Wrangler 4.20.0 (2025-06), the CLI only; --remote: Wrangler 4 KV commands default to local storage.
-          npx --yes wrangler@4.20.0 kv key put "project:${SLUG}" "${entry}" --namespace-id="${REPORTS_KV_ID}" --remote
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: >
+          dotnet nuget push "artifacts/packages/*.nupkg"
+          --source https://api.nuget.org/v3/index.json
+          --api-key "$NUGET_API_KEY"
+        # No --skip-duplicate: Prod packs only the changed package, whose new version the guard checked.
+
+  # Reports and docs publishing, through the reusable publisher in ZhEaIsNsAaBn.BuildReports
+  # (docs/PUBLISHER.md there): each publish job downloads the site artifact this build made,
+  # deploys it to this repo's own Cloudflare Pages project (branch deployment, plus the Prod
+  # version snapshot on a passed Prod run) and registers the run in KV - failed runs included;
+  # a build that made no site registers as failed and keeps the previous site. Dev, UAT and
+  # Prod pushes / manual runs only: a pull request must never deploy or register itself (the
+  # build job's `sonar` output is also true on PRs, so it cannot be the trigger). The
+  # Cloudflare token lives in the "reports" environment - its deployment branches must include
+  # Dev, UAT and Prod, or the UAT/Prod publishes are blocked by the environment protection.
+  # Reports: Pages project zheaisnsaabn-reports-essentials, production branch Dev, served at
+  # https://hassanragai.dev/BuildReports/essentials/ by the build-report-proxy Worker (bare =
+  # Prod, fallback Dev; branches /dev/, /uat/, /prod/; Prod versions /prod/<version>/). One
+  # Pages project per repo: Libraries V1 used to share zheaisnsaabn-reports with Essentials, and
+  # the first Essentials Dev run (2026-11-28) overwrote the Libraries site - Essentials got its
+  # own project (this one); Libraries keeps zheaisnsaabn-reports. legacy-key keeps writing the
+  # bare project:essentials key the pre-branch Worker reads, on Dev runs.
+  publish-reports:
+    name: Publish reports
+    needs: build
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    permissions:
+      actions: read   # download this run's artifacts
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-reports.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+    with:
+      site-present: ${{ needs.build.outputs.site }}
+      pages-project: zheaisnsaabn-reports-essentials
+      slug: essentials
+      name: ZhEaIsNsAaBn.Essentials
+      version: ${{ needs.build.outputs.package_version }}
+      status: ${{ needs.build.outputs.status }}
+      legacy-key: 'true'
+      cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      kv-namespace-id: ${{ vars.REPORTS_KV_ID }}
+      runs-on-json: '["self-hosted","home"]'
+      environment-url: https://hassanragai.dev/BuildReports/essentials/
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # Documentations: this repo's own API docs site (LayerResponse, API reference + guides) to
+  # its own Pages project (zheaisnsaabn-docs-layerresponse), served at
+  # https://hassanragai.dev/Documentations/Essentials/LayerResponse/ by the documentations-proxy Worker.
+  # The hub lives in ZhEaIsNsAaBn.Documentations.
+  publish-docs:
+    name: Publish docs
+    needs: build
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    permissions:
+      actions: read   # download this run's artifacts
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+    with:
+      site-present: ${{ needs.build.outputs.docs }}
+      pages-project: zheaisnsaabn-docs-layerresponse
+      registry: docs-pkg
+      slug: layerresponse
+      repo: essentials
+      repo-name: ZhEaIsNsAaBn.Essentials
+      name: ZhEaIsNsAaBn.LayerResponse
+      package: LayerResponse
+      description: 'The result type for any .NET app - LayerResponse / LayerResponse<T> with coded, localizable Error records. No dependencies but .NET itself. Package: ZhEaIsNsAaBn.LayerResponse.'
+      version: ${{ needs.build.outputs.package_version }}
+      status: ${{ needs.build.outputs.status }}
+      cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      kv-namespace-id: ${{ vars.CLOUDFLARE_KV_DOCS_ID }}
+      runs-on-json: '["self-hosted","home"]'
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}

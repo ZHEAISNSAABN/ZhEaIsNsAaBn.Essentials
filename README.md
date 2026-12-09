@@ -3,12 +3,13 @@
 [![CI](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/actions/workflows/ci.yml/badge.svg?branch=Dev)](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/actions/workflows/ci.yml?query=branch%3ADev)
 [![Coverage](https://hassanragai.dev/BuildReports/essentials/coverage/badge_linecoverage.svg)](https://hassanragai.dev/BuildReports/essentials/coverage/)
 [![SonarQube ](https://hassanragai.dev/BuildReports/essentials/sonar/alert_status.svg)](https://hassanragai.dev/BuildReports/essentials/sonar/)
+[![SlopThreshold](https://hassanragai.dev/BuildReports/essentials/badges/slopthreshold.svg)](https://hassanragai.dev/BuildReports/essentials/)
 
-Essential building blocks for any .NET app — result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
+Essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
 
 Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
 
-Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) — single source of
+Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) - single source of
 truth; if code and the guide disagree, the guide wins. The agreed decisions
 behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 
@@ -18,12 +19,14 @@ behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 |---|---|
 | `ZhEaIsNsAaBn.LayerResponse` | `LayerResponse` / `LayerResponse<T>` result type with coded, localizable `Error` records |
 
+Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` - docs: <https://hassanragai.dev/Documentations/Essentials/LayerResponse/>
+
 More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `APIResponses`, `ExceptionHandlers`, `OpenAPI.Basics`, `Serilog.BasicLog`.
 
 ## Status
 
 `LayerResponse` 0.9.0 is the first package, moved from Libraries V1. `LayerResponseAsync` /
-`LayerResponseAsync<T>` (paused state) were removed for now — deferred, not in 0.9.0.
+`LayerResponseAsync<T>` (paused state) were removed for now - deferred, not in 0.9.0.
 
 ## Layout
 
@@ -38,7 +41,7 @@ More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `API
 ## Rules
 
 - Code style, naming and packaging: same house style as `ZhEaIsNsAaBn.Libraries.V1` (`Directory.Build.props`, `Directory.Packages.props`).
-- Branches: `Dev` → `UAT` → `Prod`. All work happens on feature branches with a PR to `Dev`.
+- Branches: `Dev` -> `UAT` -> `Prod`. All work happens on feature branches with a PR to `Dev`.
 - Versions: each package sets `<VersionPrefix>`; CI adds `-dev-NNNN` (Dev), `-rc.N` (UAT) or nothing (Prod). Local builds get `-dev-0001`.
 - Split-later rule: if a bundle grows into a product of its own, it moves to its own repo, like `ZhEaIsNsAaBn.Sql` did.
 
@@ -53,10 +56,11 @@ dotnet test ZhEaIsNsAaBn.Essentials.slnx
 ## CI
 
 `.github/workflows/ci.yml` (adapted from Libraries V1, simplified for one small solution) builds and tests
-the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev pushes and on PRs to Dev, packs on
-push, publishes Dev/UAT packages to GitHub Packages, and publishes reports to
-<https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`). nuget.org publishing on Prod is
-commented out in the workflow until 0.9.0 is ready to go public.
+the whole solution on every push / PR, runs the SonarQube analysis and quality gate on Dev, UAT and Prod
+pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages, and publishes
+reports to <https://hassanragai.dev/BuildReports/essentials/> (slug `essentials`, bare = Prod).
+Prod publishes to nuget.org via trusted publishing (OIDC, no stored API key) - the policy on
+nuget.org names this repo and `ci.yml`.
 
 ## SonarQube (local check before push)
 
@@ -72,45 +76,48 @@ dotnet sonarscanner end -d:sonar.token="$SONAR_TOKEN"
 ```
 
 Project: `ZHEAISNSAABN_ZhEaIsNsAaBn.Essentials_46150f9b-9ffd-49a9-96d1-3241c6e39fd0`,
-branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets — never in code or chat.
-The project already exists on the SonarQube server — first Dev analysis 2026-11-28, gate OK, 0 issues.
-PRs to Dev get their own pull-request analysis (stored per PR, it does not overwrite the Dev branch analysis).
+main branch `Dev`. `SONAR_TOKEN` / `SONAR_HOST_URL` are env vars / GitHub Secrets - never in code or chat.
+The project already exists on the SonarQube server - first Dev analysis 2026-11-28, gate OK, 0 issues.
+UAT and Prod get their own branch analysis (first run creates the branch). PRs to Dev get their own
+pull-request analysis (stored per PR, it does not overwrite the Dev branch analysis).
 
 ## Reports
 
-Published from every Dev run to <https://hassanragai.dev/BuildReports/essentials/>:
+Published from every Dev, UAT and Prod run to <https://hassanragai.dev/BuildReports/essentials/>
+(bare = Prod, fallback Dev; branches `/dev/`, `/uat/`, `/prod/`; Prod versions `/prod/<version>/`):
 
 - **Coverage** (coverlet + ReportGenerator): `BuildReports/essentials/coverage/`
-- **SonarQube** summary and badges: `BuildReports/essentials/sonar/`
+- **SonarQube** summary and badges: `BuildReports/essentials/sonar/` (pinned to that branch's analysis)
 
 ## Documentations
 
-API reference and guides, per package, at <https://hassanragai.dev/Documentations/>:
+LayerResponse's API reference and guide, built by this repo from its own source, at
+<https://hassanragai.dev/Documentations/Essentials/LayerResponse/> (bare = Prod; branches `/dev/`,
+`/uat/`, `/prod/`; Prod versions `/prod/<version>/`, e.g. `0.9.0`).
 
-- **Landing page** lists every package: `Documentations/`
-- **One page per package**: `Documentations/ZhEaIsNsAaBn.LayerResponse/` — overview, install, quick start,
-  and the full API reference generated from the XML docs in the source
-- New packages get their own page under `Documentations/<PackageId>/` as they move here
-
-Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` — one metadata
-entry per package, `TargetFramework` net10.0), themed with the UiKit Sunset theme
+Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` - metadata
+from this repo's own source, `TargetFramework` net10.0), themed with the UiKit Sunset theme
 (`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds the site on every run
-(a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev runs to
-the Cloudflare Pages project `zheaisnsaabn-docs`.
+(a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev, UAT
+and Prod runs to the Cloudflare Pages project `zheaisnsaabn-docs-layerresponse`. The hub
+(landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
-**One-time setup still needed:** a Worker route for `hassanragai.dev/Documentations/*` to the
-`zheaisnsaabn-docs` Pages project (same pattern as the `uikit-proxy` Worker for `/uikit/`).
-Until that route exists, the site lives at <https://zheaisnsaabn-docs.pages.dev>.
+The `hassanragai.dev/Documentations/*` route on the `documentations-proxy` Worker exists
+(verified 2026-11-28) - the docs site serves at <https://hassanragai.dev/Documentations/Essentials/LayerResponse/>.
 
 ## Repo settings
 
-Set on the repo (same pattern as Libraries / Sql) — all verified by the first Dev run, 2026-11-28:
+Set on the repo (same pattern as Libraries / Sql) - all verified by the first Dev run, 2026-11-28:
 
-- **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`
-- **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`
-- **Environment `reports`** (deployment branches: `Dev` only): secret `CLOUDFLARE_API_TOKEN`
-- **Worker route** for `hassanragai.dev/Documentations/*` → Pages project `zheaisnsaabn-docs`
-  (one-time manual setup, like `uikit-proxy`); until then the docs site is only on
-  <https://zheaisnsaabn-docs.pages.dev>
+- **Variables:** `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `REPORTS_KV_ID`, `CLOUDFLARE_KV_DOCS_ID`
+- **Secrets:** `SONAR_TOKEN`, `SONAR_BADGE_TOKEN`, `NUGET_PRIVATE_FEED_URL`, `NUGET_PRIVATE_FEED_API_KEY`,
+  `NUGET_USER` (the nuget.org profile name, for trusted publishing on Prod)
+- **Environment `reports`** (deployment branches: `Dev`, `UAT`, `Prod`): secret `CLOUDFLARE_API_TOKEN`
+- **nuget.org trusted publishing policy** (account `ZhEaIsNsAaBn` -> Trusted Publishing): repository
+  owner `ZHEAISNSAABN`, repository `ZhEaIsNsAaBn.Essentials`, workflow file `ci.yml`. This repo is
+  private, so a new policy is temporarily active for 7 days until the first publish - create it right
+  before a Prod release.
 
-The only item still open is the Worker route above.
+Still open: the `NUGET_USER` secret and the nuget.org policy above (both needed before the first
+Prod run), and widening the `reports` environment's deployment branches to UAT + Prod if not done yet.
+The `hassanragai.dev/Documentations/*` Worker route exists (verified 2026-11-28).

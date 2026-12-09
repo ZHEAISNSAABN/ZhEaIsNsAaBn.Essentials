@@ -1,16 +1,29 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- TargetFrameworks, metadata and packaging come from Directory.Build.props -->
   <PropertyGroup>
     <PackageId>ZhEaIsNsAaBn.LayerResponse</PackageId>
     <AssemblyName>ZhEaIsNsAaBn.LayerResponse</AssemblyName>
-    <!-- Exception to docs/STYLE_GUIDE.md §2 (decided 2026-11-08): types live in ZhEaIsNsAaBn.Utilities.
+    <!-- Exception to docs/STYLE_GUIDE.md S2 (decided 2026-11-08): types live in ZhEaIsNsAaBn.Utilities.
          A ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118). -->
     <RootNamespace>ZhEaIsNsAaBn.Utilities</RootNamespace>
     <VersionPrefix>0.9.0</VersionPrefix>
-    <Description>Result type for ZhEaIsNsAaBn packages: LayerResponse, LayerResponse of T, bilingual Error records and notification enums.</Description>
-    <!-- CA1000: static factories on LayerResponse<TResult> (Success, Failure) are the house pattern (docs/STYLE_GUIDE.md §3). -->
+    <!-- Core packages must run in MAUI and trimmed/AOT apps (docs/STYLE_GUIDE.md): declare it, so the trim/AOT analyzers guard every build. -->
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Title>LayerResponse - Result pattern with localized errors for .NET</Title>
+    <Description>Result pattern for .NET: return success or coded, localizable errors for expected failures instead of throwing exceptions. Includes Error records with severity and arguments, JSON round-tripping, trim/AOT support, and zero dependencies.</Description>
+    <PackageTags>dotnet;csharp;result;result-pattern;result-type;error-handling;errors;failure;railway-oriented-programming;rop;functional;api-responses;localization;i18n;localized-errors;arabic;clean-architecture;ddd;no-exceptions;trim;aot;zheaisnsaabn</PackageTags>
+    <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/LayerResponse/</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>First public release: LayerResponse result types, coded localizable errors with built-in English, Arabic, German, Spanish, French and Portuguese CommonErrors texts, JSON round-tripping, and trim/AOT support.</PackageReleaseNotes>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- CA1000: static factories on LayerResponse<TResult> (Success, Failure) are the house pattern (docs/STYLE_GUIDE.md S3). -->
     <NoWarn>$(NoWarn);CA1000</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
 </Project>

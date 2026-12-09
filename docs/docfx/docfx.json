@@ -8,27 +8,31 @@
         ]
       },
       {
+        "exclude": [
+          "README.md"
+        ],
         "files": [
           "*.md",
           "toc.yml"
-        ]
-      },
-      {
-        "files": [
-          "ZhEaIsNsAaBn.LayerResponse/*.md",
-          "ZhEaIsNsAaBn.LayerResponse/toc.yml"
         ]
       }
     ],
     "dest": "_site",
     "globalMetadata": {
-      "_appFaviconPath": "https://hassanragai.dev/uikit/brand/logo/ribbon-512.png",
-      "_appLogoPath": "https://hassanragai.dev/uikit/brand/logo/ribbon-512.png",
-      "_appTitle": "ZhEaIsNsAaBn \u2014 Documentations",
+      "_appLogoPath": "images/ribbon-64.png",
+      "_appTitle": "ZhEaIsNsAaBn - LayerResponse",
       "_enableSearch": true
     },
+    "resource": [
+      {
+        "files": [
+          "images/*",
+          "llms.txt"
+        ]
+      }
+    ],
     "sitemap": {
-      "baseUrl": "https://hassanragai.dev/Documentations"
+      "baseUrl": "https://hassanragai.dev/Documentations/Essentials/LayerResponse"
     },
     "template": [
       "default",

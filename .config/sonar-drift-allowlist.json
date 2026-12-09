@@ -1,0 +1,12 @@
+{
+  "S107": "pack stricter than Sonar MAJOR: ST-PAT-11 caps parameters at 7 as error",
+  "S1481": "pack stricter: unused locals are build errors locally",
+  "S6444": "pack stricter: regex timeout required (ST-SEC ReDoS)",
+  "S6672": "pack stricter: logger generic type must match enclosing type",
+  "S8969": "pack stricter: redundant null-forgiving operators flagged at warning",
+  "S101": "Essentials local pin (guide adoption overrides): S101 severity none locally; Sonar profile still analyses it",
+  "S1135": "Essentials local pin (guide adoption overrides): TODO tracking handled by the Sonar multicriteria ignore in CI",
+  "S104": "pack stricter: file-size cap pinned error locally (ST-PAT-11); inactive in the Sonar profile",
+  "S134": "pack stricter: nesting-depth cap pinned error locally (ST-PAT-11); inactive in the Sonar profile",
+  "S138": "pack stricter: function-size cap pinned error locally (ST-PAT-11); inactive in the Sonar profile"
+}

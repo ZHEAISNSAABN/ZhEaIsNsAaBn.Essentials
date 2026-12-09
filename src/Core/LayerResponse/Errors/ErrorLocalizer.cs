@@ -1,32 +1,44 @@
 #region Usings
 using System.Globalization;
+using System.Resources;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 #endregion
 
 namespace ZhEaIsNsAaBn.Utilities;
 
 /// <summary>
-/// The default <see cref="IErrorLocalizer"/>. For each culture from the wanted one up to its neutral parent (<c>ar-EG</c> →
-/// <c>ar</c>) it asks every <see cref="IErrorMessageSource"/> in order (the app's first, so apps can override package texts); then the
-/// sources' neutral (English) text; then <see cref="Error.Message"/>. Named placeholders (<c>{Field}</c>) are filled from
-/// <see cref="Error.Arguments"/>, formatted for the wanted culture; unknown ones stay as written.
+/// The default <see cref="IErrorLocalizer"/>. For each culture from the wanted one up to its neutral parent (<c>ar-EG</c> ->
+/// <c>ar</c>) it asks every app <see cref="IErrorMessageSource"/> in order, then the built-in <see cref="CommonErrors"/>
+/// resources; then the sources' neutral (English) text; then <see cref="Error.Message"/>. Named placeholders
+/// (<c>{Field}</c>) are filled from <see cref="Error.Arguments"/>, formatted for the wanted culture; unknown ones stay
+/// as written.
 /// </summary>
 /// <remarks>
-/// <b>Transitional:</b> while error catalogs still carry <see cref="Error.MessageAR"/>, it is used as the <c>ar</c> text when no source
-/// has one.
+/// Built-in resources cover <see cref="CommonErrors"/> and <see cref="Error.Unknown(Exception, IReadOnlyDictionary{string, object})"/>
+/// in English, Arabic, German, Spanish, French and Portuguese. App sources always win, so an app can reword any
+/// built-in text or add its own codes and languages without forking the package.
 /// </remarks>
+/// <example>
+/// <code>
+/// var localizer = new ErrorLocalizer( [] );
+/// var text = localizer.Localize( CommonErrors.NotFound, CultureInfo.GetCultureInfo( "ar" ) );
+/// // text.Locale is "ar"; text.Message is the Arabic built-in text.
+/// </code>
+/// </example>
 public sealed partial class ErrorLocalizer : IErrorLocalizer
 {
     /// <summary>The language of neutral resources and of <see cref="Error.Message"/>.</summary>
     public const string NeutralLocale = "en";
 
-    private const string ArabicLocale = "ar";
+    private static readonly ResourceErrorMessageSource _commonErrors =
+        new ResourceErrorMessageSource( new ResourceManager( "ZhEaIsNsAaBn.Utilities.CommonErrors", typeof( CommonErrors ).Assembly ) );
 
     private readonly IErrorMessageSource[] _sources;
 
 
     /// <summary>Creates the localizer.</summary>
-    /// <param name="sources">The message sources, highest priority first. May be empty.</param>
+    /// <param name="sources">The app message sources, highest priority first. May be empty; built-in CommonErrors resources still apply.</param>
     /// <exception cref="ArgumentNullException"><paramref name="sources"/> is <see langword="null"/>.</exception>
     public ErrorLocalizer( IEnumerable<IErrorMessageSource> sources )
     {
@@ -37,30 +49,24 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
 
 
     /// <inheritdoc />
-    public LocalizedMessage Localize( Error error ) => Localize( error, CultureInfo.CurrentUICulture );
+    public LocalizedMessage Localize( Error layerError ) => Localize( layerError, CultureInfo.CurrentUICulture );
 
     /// <inheritdoc />
-    public LocalizedMessage Localize( Error error, CultureInfo culture )
+    public LocalizedMessage Localize( Error layerError, CultureInfo culture )
     {
-        ArgumentNullException.ThrowIfNull( error );
+        ArgumentNullException.ThrowIfNull( layerError );
         ArgumentNullException.ThrowIfNull( culture );
 
         for ( var current = culture; !Equals( current, CultureInfo.InvariantCulture ); current = current.Parent )
         {
-            if ( Find( error.Code, current ) is { } template ) { return new LocalizedMessage( current.Name, Fill( template, error.Arguments, culture ) ); }
-
-
-            if ( string.Equals( current.Name, ArabicLocale, StringComparison.OrdinalIgnoreCase ) && !string.IsNullOrEmpty( error.MessageAR ) )
-            {
-                return new LocalizedMessage( ArabicLocale, Fill( error.MessageAR, error.Arguments, culture ) );
-            }
+            if ( Find( layerError.Code, current ) is { } template ) { return new LocalizedMessage( current.Name, Fill( template, layerError.Arguments, culture ) ); }
         }
 
 
-        var neutral = Find( error.Code, CultureInfo.InvariantCulture ) ?? error.Message;
+        var neutral = Find( layerError.Code, CultureInfo.InvariantCulture ) ?? layerError.Message;
 
 
-        return new LocalizedMessage( NeutralLocale, Fill( neutral, error.Arguments, culture ) );
+        return new LocalizedMessage( NeutralLocale, Fill( neutral, layerError.Arguments, culture ) );
     }
 
 
@@ -75,7 +81,7 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
         }
 
 
-        return null;
+        return _commonErrors.Find( code, culture ) is { Length: > 0 } builtIn ? builtIn : null;
     }
 
     private static string Fill( string template, IReadOnlyDictionary<string, object?>? arguments, CultureInfo culture )
@@ -90,8 +96,15 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
         => value switch
                {
                    null              => string.Empty,
-                   IFormattable text => text.ToString( null, culture ),
-                   _                 => value.ToString() ?? string.Empty
+                   // A value read back from JSON arrives as a JsonElement, which is not IFormattable;
+                   // unwrap it so numbers still get the wanted culture's formatting.
+                   JsonElement { ValueKind: JsonValueKind.String } e => e.GetString() ?? string.Empty,
+                   JsonElement { ValueKind: JsonValueKind.Number } e => e.TryGetDecimal( out var number ) ? number.ToString( null, culture ) : e.GetRawText(),
+                   JsonElement { ValueKind: JsonValueKind.True }     => true.ToString(),
+                   JsonElement { ValueKind: JsonValueKind.False }    => false.ToString(),
+                   JsonElement e                                     => e.GetRawText(),
+                   IFormattable text                                 => text.ToString( null, culture ),
+                   _                                                 => value.ToString() ?? string.Empty
                };
 
 

@@ -491,3 +491,6 @@ $RECYCLE.BIN/
 docs/docfx/_site/
 docs/docfx/api/
 docs/docfx/obj/
+
+# SlopThreshold tools venv (pip model; created by scripts/install-tools.sh)
+.venv-tools/
