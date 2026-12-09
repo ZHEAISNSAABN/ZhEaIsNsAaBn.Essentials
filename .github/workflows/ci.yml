@@ -253,7 +253,7 @@ jobs:
       - name: Build documentation
         id: docs
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@ee11e71d158e540f747e1193401f26ad3e59fad0 # BuildReports Dev 2026-12-03
         with:
           mode: docfx
           out-dir: docs/docfx/_site
@@ -285,7 +285,7 @@ jobs:
       - name: Build guides
         id: guides
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@ee11e71d158e540f747e1193401f26ad3e59fad0 # BuildReports Dev 2026-12-03
         with:
           mode: markdown
           src: artifacts/guides-src
