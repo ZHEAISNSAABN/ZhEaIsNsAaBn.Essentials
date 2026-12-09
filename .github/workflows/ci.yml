@@ -564,7 +564,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     permissions:
       actions: read   # download this run's artifacts
-    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-reports.yml@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-reports.yml@ee11e71d158e540f747e1193401f26ad3e59fad0 # BuildReports Dev 2026-12-03
     with:
       site-present: ${{ needs.build.outputs.site }}
       pages-project: zheaisnsaabn-reports-essentials
