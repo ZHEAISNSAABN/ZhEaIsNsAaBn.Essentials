@@ -110,6 +110,9 @@ jobs:
       # (network-dependent), so they are skipped here; the tools pin is hash-verified.
       - name: SlopThreshold (zh check)
         shell: bash
+        env:
+          # zh drift reads the SonarQube quality profile; without the token it 401s.
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           bash scripts/install-tools.sh
           bash scripts/zh.sh check --skip metrics,health
