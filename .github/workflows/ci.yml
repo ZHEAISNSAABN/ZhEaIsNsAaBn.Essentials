@@ -105,6 +105,18 @@ jobs:
           tar -xzf /tmp/zizmor.tar.gz -C /tmp zizmor
           /tmp/zizmor --offline --min-severity low .github/workflows/
 
+      # SlopThreshold house checks (zh): tags, chars, ci and drift gate every run, so
+      # local hooks are no longer the only enforcement. metrics/health stay advisory
+      # (network-dependent), so they are skipped here; the tools pin is hash-verified.
+      - name: SlopThreshold (zh check)
+        shell: bash
+        env:
+          # zh drift reads the SonarQube quality profile; without the token it 401s.
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          bash scripts/install-tools.sh
+          bash scripts/zh.sh check --skip metrics,health
+
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

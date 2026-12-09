@@ -18,6 +18,8 @@ behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 |---|---|
 | `ZhEaIsNsAaBn.LayerResponse` | `LayerResponse` / `LayerResponse<T>` result type with coded, localizable `Error` records |
 
+Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` - docs: <https://hassanragai.dev/Documentations/LayerResponse/>
+
 More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `APIResponses`, `ExceptionHandlers`, `OpenAPI.Basics`, `Serilog.BasicLog`.
 
 ## Status

@@ -274,9 +274,9 @@ the helper modules bundled into the published package). Pin bumps: edit
 `scripts/zh.sh check` and `scripts/zh.sh drift`, and move the adoption line in
 `docs/STYLE_GUIDE.md` when the guide version changes.
 
-CI is unchanged by this move: the .NET analyzers generated from the guide plus the
-SonarQube quality gate remain the enforcement. Adding a `zh` step to CI is a separate
-future decision, not part of this migration.
+CI was unchanged by this move: the .NET analyzers generated from the guide plus the
+SonarQube quality gate remained the enforcement. The `zh` CI gate landed later, in
+the pre-publish patch (section 14).
 
 ## 13. Pre-publish review round 3 (live trial of the stack-code-review skill, 2026-12-04)
 
@@ -321,3 +321,32 @@ freezes the public API. Decisions taken while fixing:
 - **Scope:** SkillSpector and the review skill do not run in this repo's CI -
   Essentials is a library; the judgment layer lives in the agent on PRs (Hassan,
   2026-12-04).
+
+## 14. Pre-publish patch: metadata, docs, languages, lean CommonErrors (2026-12-09, from Hassan)
+
+PR #22 merged first (F1/Q2 kept as-is: the implicit `Exception` conversion stays with
+its cancellation guard, and `Error.Message` stays serialized). The pre-publish patch
+then lands before any promotion, while 0.9.0 is still unpublished:
+
+- **NuGet discoverability:** problem-first `Title`/`Description`, expanded
+  `PackageTags` (result pattern, error handling, localization, Arabic, trim/AOT),
+  `PackageProjectUrl`, package icon and release notes. The package README becomes
+  the evaluation page (features, install, service/ASP.NET Core/localization/JSON
+  examples, main types, when to use/not, migration, links); the docs site gains
+  task guides and an `llms.txt` index; XML docs gain `<example>`/`<remarks>` on the
+  main types.
+- **`Error.MessageAR` dropped:** constructors, `Deconstruct` and the JSON shape lose
+  it before the first publish, when removal is still internal-only. Arabic comes
+  from resources through `ErrorLocalizer`, like every other language.
+- **Built-in languages:** CommonErrors and `Unknown` texts ship as `.resx`
+  resources in English, Arabic, German, Spanish, French and Portuguese, served by
+  a built-in lowest-priority source in `ErrorLocalizer` (app sources override).
+  Translations are drafts until native review; corrections are welcome.
+- **Lean CommonErrors:** five additions - `ValidationFailed`, `Unauthorized`,
+  `Forbidden`, `Conflict`, `Unavailable` - for eight codes total, capped until a
+  distinct client action proves another. `AlreadyExists`, `Timeout` and
+  `RateLimited` stay Tier-2.
+- **SlopThreshold in CI:** Essentials CI now runs `zh check --skip metrics,health`
+  (tags, chars, ci, drift) on every run, with the hash-pinned tools install.
+  metrics/health stay advisory because they depend on network fetches; SkillSpector
+  stays out (Essentials is a library, not a skill).

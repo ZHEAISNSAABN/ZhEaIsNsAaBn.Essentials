@@ -1,5 +1,6 @@
 #region Usings
 using System.Globalization;
+using System.Resources;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 #endregion
@@ -8,26 +9,36 @@ namespace ZhEaIsNsAaBn.Utilities;
 
 /// <summary>
 /// The default <see cref="IErrorLocalizer"/>. For each culture from the wanted one up to its neutral parent (<c>ar-EG</c> ->
-/// <c>ar</c>) it asks every <see cref="IErrorMessageSource"/> in order (the app's first, so apps can override package texts); then the
-/// sources' neutral (English) text; then <see cref="Error.Message"/>. Named placeholders (<c>{Field}</c>) are filled from
-/// <see cref="Error.Arguments"/>, formatted for the wanted culture; unknown ones stay as written.
+/// <c>ar</c>) it asks every app <see cref="IErrorMessageSource"/> in order, then the built-in <see cref="CommonErrors"/>
+/// resources; then the sources' neutral (English) text; then <see cref="Error.Message"/>. Named placeholders
+/// (<c>{Field}</c>) are filled from <see cref="Error.Arguments"/>, formatted for the wanted culture; unknown ones stay
+/// as written.
 /// </summary>
 /// <remarks>
-/// <b>Transitional:</b> while error catalogs still carry <see cref="Error.MessageAR"/>, it is used as the <c>ar</c> text when no source
-/// has one.
+/// Built-in resources cover <see cref="CommonErrors"/> and <see cref="Error.Unknown(Exception, IReadOnlyDictionary{string, object})"/>
+/// in English, Arabic, German, Spanish, French and Portuguese. App sources always win, so an app can reword any
+/// built-in text or add its own codes and languages without forking the package.
 /// </remarks>
+/// <example>
+/// <code>
+/// var localizer = new ErrorLocalizer( [] );
+/// var text = localizer.Localize( CommonErrors.NotFound, CultureInfo.GetCultureInfo( "ar" ) );
+/// // text.Locale is "ar"; text.Message is the Arabic built-in text.
+/// </code>
+/// </example>
 public sealed partial class ErrorLocalizer : IErrorLocalizer
 {
     /// <summary>The language of neutral resources and of <see cref="Error.Message"/>.</summary>
     public const string NeutralLocale = "en";
 
-    private const string ArabicLocale = "ar";
+    private static readonly ResourceErrorMessageSource _commonErrors =
+        new ResourceErrorMessageSource( new ResourceManager( "ZhEaIsNsAaBn.Utilities.CommonErrors", typeof( CommonErrors ).Assembly ) );
 
     private readonly IErrorMessageSource[] _sources;
 
 
     /// <summary>Creates the localizer.</summary>
-    /// <param name="sources">The message sources, highest priority first. May be empty.</param>
+    /// <param name="sources">The app message sources, highest priority first. May be empty; built-in CommonErrors resources still apply.</param>
     /// <exception cref="ArgumentNullException"><paramref name="sources"/> is <see langword="null"/>.</exception>
     public ErrorLocalizer( IEnumerable<IErrorMessageSource> sources )
     {
@@ -49,12 +60,6 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
         for ( var current = culture; !Equals( current, CultureInfo.InvariantCulture ); current = current.Parent )
         {
             if ( Find( layerError.Code, current ) is { } template ) { return new LocalizedMessage( current.Name, Fill( template, layerError.Arguments, culture ) ); }
-
-
-            if ( string.Equals( current.Name, ArabicLocale, StringComparison.OrdinalIgnoreCase ) && !string.IsNullOrEmpty( layerError.MessageAR ) )
-            {
-                return new LocalizedMessage( ArabicLocale, Fill( layerError.MessageAR, layerError.Arguments, culture ) );
-            }
         }
 
 
@@ -76,7 +81,7 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
         }
 
 
-        return null;
+        return _commonErrors.Find( code, culture ) is { Length: > 0 } builtIn ? builtIn : null;
     }
 
     private static string Fill( string template, IReadOnlyDictionary<string, object?>? arguments, CultureInfo culture )

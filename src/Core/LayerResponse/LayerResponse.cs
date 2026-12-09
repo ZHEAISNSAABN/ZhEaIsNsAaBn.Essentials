@@ -10,6 +10,21 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// The result of a fallible operation with no value: either success, or failure with one or more <see cref="Error"/>s
 /// (STYLE_GUIDE S3). Return an <see cref="Error"/> or a list of them directly; implicit conversions build the response.
 /// </summary>
+/// <remarks>
+/// Expected failures are errors, not exceptions. The exception conversion never wraps cancellation: an
+/// <see cref="OperationCanceledException"/> propagates, so <c>return ex;</c> in a catch block cannot swallow it.
+/// </remarks>
+/// <example>
+/// <code>
+/// LayerResponse Save( Customer customer )
+/// {
+///     if ( string.IsNullOrWhiteSpace( customer.Email ) ) { return CommonErrors.ValidationFailed; }
+///
+///     _customers.Save( customer );
+///     return LayerResponse.Success();
+/// }
+/// </code>
+/// </example>
 public class LayerResponse
 {
     private static readonly ReadOnlyCollection<Error> _emptyErrors = new( [] );

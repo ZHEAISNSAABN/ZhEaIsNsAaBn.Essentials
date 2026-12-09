@@ -1,5 +1,17 @@
 - name: Overview
   href: index.md
+- name: Getting started
+  href: getting-started.md
+- name: ASP.NET Core edge
+  href: aspnetcore.md
+- name: Localization
+  href: localization.md
+- name: JSON and cancellation
+  href: json-and-cancellation.md
+- name: Migration
+  href: migration.md
+- name: FAQ
+  href: faq.md
 - name: API Reference
   href: api/ZhEaIsNsAaBn.LayerResponse/toc.yml
 - name: All documentations

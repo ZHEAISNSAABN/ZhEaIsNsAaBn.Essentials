@@ -1,0 +1,18 @@
+# ZhEaIsNsAaBn.LayerResponse
+
+> Result pattern for .NET: return success or coded, localizable errors for expected failures instead of throwing exceptions. Zero dependencies, trim/AOT-friendly, built-in CommonErrors texts in English, Arabic, German, Spanish, French and Portuguese.
+
+## Docs
+
+- [Overview](https://hassanragai.dev/Documentations/LayerResponse/): install, quick start, JSON notes.
+- [Getting started](https://hassanragai.dev/Documentations/LayerResponse/getting-started.html): return results, read values safely, create errors.
+- [ASP.NET Core edge](https://hassanragai.dev/Documentations/LayerResponse/aspnetcore.html): map error codes to HTTP status codes.
+- [Localization](https://hassanragai.dev/Documentations/LayerResponse/localization.html): built-in languages, .resx sources, placeholders.
+- [JSON and cancellation](https://hassanragai.dev/Documentations/LayerResponse/json-and-cancellation.html): wire contract and cancellation rules.
+- [Migration](https://hassanragai.dev/Documentations/LayerResponse/migration.html): from exceptions, ErrorOr, FluentResults and OneOf.
+- [FAQ](https://hassanragai.dev/Documentations/LayerResponse/faq.html): common questions in search phrasing.
+
+## API
+
+- [API reference](https://hassanragai.dev/Documentations/LayerResponse/api/ZhEaIsNsAaBn.LayerResponse/): generated from XML docs with examples.
+- [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.LayerResponse): package page, versions and release notes.

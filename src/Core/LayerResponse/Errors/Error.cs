@@ -17,6 +17,21 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// Argument values compare by their invariant text form — the text they render as — so <c>10</c>, <c>10L</c> and <c>"10"</c> are the
 /// same argument, and a value read back from JSON (a <see cref="JsonElement"/>) matches the value that was written.
 /// </summary>
+/// <remarks>
+/// Clients branch on <see cref="Code"/>, never on message text. <see cref="Message"/> is serialized, so it must never
+/// carry secrets or internal detail; text written for users belongs in <see cref="LocalizedMessage"/>, filled by the
+/// API edge through <see cref="IErrorLocalizer"/>. User texts live in message sources (resources keyed by
+/// <see cref="Code"/>), not on the error itself.
+/// </remarks>
+/// <example>
+/// <code>
+/// var error = new Error( "OrderNotFound", "Order {OrderId} was not found." )
+/// {
+///     Arguments = new Dictionary&lt;string, object?&gt; { [ "OrderId" ] = 42 }
+/// };
+/// LayerResponse&lt;Order&gt; response = error;
+/// </code>
+/// </example>
 [ SuppressMessage( "Naming", "CA1716:Identifiers should not match keywords",
                    Justification = "Error is the house name for the result error type (STYLE_GUIDE §6); C# consumers only." ) ]
 public sealed record Error
@@ -30,43 +45,39 @@ public sealed record Error
 
 
     /// <summary>The "no error" value used by successful responses. The only error with an empty <see cref="Code"/>.</summary>
-    public static readonly Error None = new( string.Empty, string.Empty, string.Empty, string.Empty, Severity.Unknown );
+    public static readonly Error None = new( string.Empty, string.Empty, string.Empty, Severity.Unknown );
 
 
     /// <summary>Creates an error with the default <see cref="Type"/> (<c>General</c>).</summary>
     /// <param name="code">Stable error code, usually from <c>nameof(...)</c>.</param>
-    /// <param name="messageAr">Arabic message for users.</param>
-    /// <param name="message">English message for users.</param>
+    /// <param name="message">English message for developers and logs; also the last fallback for users. May hold named placeholders such as <c>{Field}</c>.</param>
     /// <param name="severity">Severity. Default: <see cref="Severity.Medium"/>.</param>
     /// <param name="exception">The exception behind the error, if any. Never serialized.</param>
     /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty. Copied: later changes to the caller's dictionary do not reach the error.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="code"/>, <paramref name="messageAr"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="code"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="code"/> is empty or whitespace: clients branch on the code, and only <see cref="None"/> has none.</exception>
     public Error(
             string code,
-            string messageAr,
             string message,
             Severity? severity = null,
             Exception? exception = null,
             IReadOnlyDictionary<string, object>? additionalData = null
         )
-        : this( code, null, messageAr, message, severity, exception, additionalData ) { }
+        : this( code, null, message, severity, exception, additionalData ) { }
 
     /// <summary>Creates an error with an explicit <see cref="Type"/>.</summary>
     /// <param name="code">Stable error code, usually from <c>nameof(...)</c>.</param>
     /// <param name="type">Error category. Default: <c>General</c>.</param>
-    /// <param name="messageAr">Arabic message for users.</param>
-    /// <param name="message">English message for users.</param>
+    /// <param name="message">English message for developers and logs; also the last fallback for users. May hold named placeholders such as <c>{Field}</c>.</param>
     /// <param name="severity">Severity. Default: <see cref="Severity.Medium"/>.</param>
     /// <param name="exception">The exception behind the error, if any. Never serialized.</param>
     /// <param name="additionalData">Extra values for logs. Never serialized. Default: empty. Copied: later changes to the caller's dictionary do not reach the error.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="code"/>, <paramref name="messageAr"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="code"/> or <paramref name="message"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="code"/> is empty or whitespace (the all-empty shape of <see cref="None"/> read back from JSON is the one exception).</exception>
     [ JsonConstructor ]
     public Error(
             string code,
             string? type,
-            string messageAr,
             string message,
             Severity? severity = null,
             Exception? exception = null,
@@ -74,13 +85,12 @@ public sealed record Error
         )
     {
         ArgumentNullException.ThrowIfNull( code );
-        ArgumentNullException.ThrowIfNull( messageAr );
         ArgumentNullException.ThrowIfNull( message );
 
 
         // Only None has no code. Its JSON shape (empty code, type and messages) reads back
         // as None; any other empty or whitespace code is a caller bug clients cannot branch on.
-        var isNoneShape = code.Length == 0 && type is "" && messageAr.Length == 0 && message.Length == 0;
+        var isNoneShape = code.Length == 0 && type is "" && message.Length == 0;
         if ( !isNoneShape && string.IsNullOrWhiteSpace( code ) )
         {
             throw new ArgumentException( "An error code must not be empty or whitespace; only Error.None has no code.", nameof( code ) );
@@ -89,7 +99,6 @@ public sealed record Error
 
         _code           = code;
         Type            = type ?? "General";
-        MessageAR       = messageAr;
         Message         = message;
         Severity        = severity ?? Severity.Medium;
         Exception       = exception;
@@ -119,12 +128,6 @@ public sealed record Error
 
     /// <summary>Error category. Default: <c>General</c>.</summary>
     public string Type { get; init; }
-
-    /// <summary>
-    /// Arabic message. <b>Transitional:</b> <see cref="ErrorLocalizer"/> uses it as the <c>ar</c> text when no resource has one. It is
-    /// removed once every error catalog ships its own <c>.resx</c> files.
-    /// </summary>
-    public string MessageAR { get; init; }
 
     /// <summary>
     /// English message for developers and logs; also the last fallback for users. May hold named placeholders such as
@@ -169,7 +172,7 @@ public sealed record Error
     }
 
 
-    /// <summary>Creates the generic "unknown error" with fixed bilingual text, keeping the exception for logs.</summary>
+    /// <summary>Creates the generic "unknown error", keeping the exception for logs. Its user text localizes from the built-in resources.</summary>
     /// <param name="exception">The exception that was caught.</param>
     /// <param name="additionalData">Extra values for logs, if any.</param>
     /// <returns>An error with code <c>Unknown</c> and <see cref="Severity.Unknown"/>.</returns>
@@ -179,7 +182,7 @@ public sealed record Error
         ArgumentNullException.ThrowIfNull( exception );
 
 
-        return new( nameof( Unknown ), null, "حدث خطأ غير معروف", "An unknown error occurred", Severity.Unknown, exception, additionalData );
+        return new( nameof( Unknown ), null, "An unknown error occurred.", Severity.Unknown, exception, additionalData );
     }
 
 
@@ -265,14 +268,12 @@ public sealed record Error
 
     /// <summary>Splits the error into its parts.</summary>
     /// <param name="code">Receives <see cref="Code"/>.</param>
-    /// <param name="messageAR">Receives <see cref="MessageAR"/>.</param>
     /// <param name="message">Receives <see cref="Message"/>.</param>
     /// <param name="severity">Receives <see cref="Severity"/>.</param>
     /// <param name="exception">Receives <see cref="Exception"/>.</param>
     /// <param name="additionalData">Receives <see cref="AdditionalData"/>.</param>
     public void Deconstruct(
             out string code,
-            out string messageAR,
             out string message,
             out Severity severity,
             out Exception? exception,
@@ -280,7 +281,6 @@ public sealed record Error
         )
     {
         code           = Code;
-        messageAR      = MessageAR;
         message        = Message;
         severity       = Severity;
         exception      = Exception;

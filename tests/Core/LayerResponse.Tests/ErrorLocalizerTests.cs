@@ -5,15 +5,15 @@ using NUnit.Framework;
 
 namespace ZhEaIsNsAaBn.Utilities.Tests;
 
-/// Lookup order: wanted culture → its parents (sources in order, then the transitional MessageAR for "ar") → neutral source → Message.
+/// Lookup order: wanted culture -> its parents (app sources in order, then built-in CommonErrors resources) -> neutral source -> Message.
 [ TestFixture ]
 public class ErrorLocalizerTests
 {
-    private static readonly Error _notFound = new( "NotFound", "العنصر غير موجود", "The item was not found" );
+    private static readonly Error _notFound = new( "NotFound", "The item was not found" );
 
 
     [ Test ]
-    public void Localize_NoSourcesArabic_UsesMessageAR()
+    public void Localize_NoSourcesArabic_UsesBuiltInCommonErrorsText()
     {
         var localizer = new ErrorLocalizer( [] );
 
@@ -21,11 +21,11 @@ public class ErrorLocalizerTests
         var result = localizer.Localize( _notFound, Culture( "ar" ) );
 
 
-        Assert.That( result, Is.EqualTo( new LocalizedMessage( "ar", "العنصر غير موجود" ) ) );
+        Assert.That( result, Is.EqualTo( new LocalizedMessage( "ar", "العنصر المطلوب غير موجود." ) ) );
     }
 
     [ Test ]
-    public void Localize_NoSourcesFrench_FallsBackToEnglishMessage()
+    public void Localize_NoSourcesFrench_UsesBuiltInCommonErrorsText()
     {
         var localizer = new ErrorLocalizer( [] );
 
@@ -33,7 +33,20 @@ public class ErrorLocalizerTests
         var result = localizer.Localize( _notFound, Culture( "fr" ) );
 
 
-        Assert.That( result, Is.EqualTo( new LocalizedMessage( "en", "The item was not found" ) ) );
+        Assert.That( result, Is.EqualTo( new LocalizedMessage( "fr", "L'élément demandé est introuvable." ) ) );
+    }
+
+    [ Test ]
+    public void Localize_UnknownCodeFrench_FallsBackToEnglishMessage()
+    {
+        var localizer = new ErrorLocalizer( [] );
+        var error     = new Error( "CustomMissing", "Custom message" );
+
+
+        var result = localizer.Localize( error, Culture( "fr" ) );
+
+
+        Assert.That( result, Is.EqualTo( new LocalizedMessage( "en", "Custom message" ) ) );
     }
 
     [ Test ]
@@ -49,7 +62,7 @@ public class ErrorLocalizerTests
     }
 
     [ Test ]
-    public void Localize_SourceHasArabic_WinsOverMessageAR()
+    public void Localize_SourceHasArabic_WinsOverBuiltInText()
     {
         var localizer = new ErrorLocalizer( [ new DictionarySource( ( "NotFound", "ar", "لم يتم العثور على العنصر" ) ) ] );
 
@@ -101,10 +114,11 @@ public class ErrorLocalizerTests
     [ Test ]
     public void Localize_OnlyNeutralSourceText_UsesItBeforeMessage()
     {
-        var localizer = new ErrorLocalizer( [ new DictionarySource( ( "NotFound", "", "Nothing here" ) ) ] );
+        var localizer = new ErrorLocalizer( [ new DictionarySource( ( "CustomMissing", "", "Nothing here" ) ) ] );
+        var error     = new Error( "CustomMissing", "Custom message" );
 
 
-        var result = localizer.Localize( _notFound, Culture( "fr" ) );
+        var result = localizer.Localize( error, Culture( "fr" ) );
 
 
         Assert.That( result, Is.EqualTo( new LocalizedMessage( "en", "Nothing here" ) ) );
@@ -113,7 +127,7 @@ public class ErrorLocalizerTests
     [ Test ]
     public void Localize_RoundTrippedNumericArgument_FormatsWithCulture()
     {
-        var error = new Error( "Ratio", "نسبة", "Ratio is {Ratio}" ) { Arguments = new Dictionary<string, object?> { [ "Ratio" ] = 1.5 } };
+        var error = new Error( "Ratio", "Ratio is {Ratio}" ) { Arguments = new Dictionary<string, object?> { [ "Ratio" ] = 1.5 } };
         var copy  = JsonSerializer.Deserialize<Error>( JsonSerializer.Serialize( error ) );
 
 
@@ -126,11 +140,11 @@ public class ErrorLocalizerTests
     [ Test ]
     public void Localize_WithArguments_FillsKnownPlaceholdersOnly()
     {
-        var error = new Error( "TooLong", "{Field} أطول من {Max}", "{Field} is longer than {Max} {Unit}" )
+        var error = new Error( "TooLong", "{Field} is longer than {Max} {Unit}" )
                         {
                             Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10 }
                         };
-        var localizer = new ErrorLocalizer( [] );
+        var localizer = new ErrorLocalizer( [ new DictionarySource( ( "TooLong", "ar", "{Field} أطول من {Max}" ) ) ] );
 
 
         var english = localizer.Localize( error, Culture( "en" ) );
@@ -147,7 +161,7 @@ public class ErrorLocalizerTests
     [ Test ]
     public void Localize_NoArguments_LeavesPlaceholders()
     {
-        var error     = new Error( "TooLong", string.Empty, "{Field} is too long" );
+        var error     = new Error( "TooLong", "{Field} is too long" );
         var localizer = new ErrorLocalizer( [] );
 
 
@@ -187,6 +201,7 @@ public class ErrorLocalizerTests
         {
             Assert.That( json, Does.Not.Contain( nameof( Error.LocalizedMessage ) ) );
             Assert.That( json, Does.Not.Contain( nameof( Error.Arguments ) ) );
+            Assert.That( json, Does.Not.Contain( "MessageAR" ) );
         } );
     }
 
