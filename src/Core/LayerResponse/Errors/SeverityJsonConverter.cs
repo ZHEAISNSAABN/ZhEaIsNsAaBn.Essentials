@@ -6,6 +6,8 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// <summary>Reads/writes a <see cref="Severity"/> as a plain JSON string.</summary>
 public sealed class SeverityJsonConverter : JsonConverter<Severity>
 {
+    /// <inheritdoc />
+    public override bool HandleNull => true;
     /// <summary>Reads a plain JSON string into the matching severity.</summary>
     /// <param name="reader">The JSON reader, positioned on the severity value.</param>
     /// <param name="typeToConvert">Always <see cref="Severity"/>.</param>

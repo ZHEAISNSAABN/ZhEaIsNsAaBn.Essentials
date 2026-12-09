@@ -1,0 +1,13 @@
+# Gitleaks config (ST-SEC-14): default rules, one allowlisted false positive.
+# The SonarQube project key is a public identifier (it is in sonar-project.properties
+# and every badge URL), not a credential; the generic-api-key rule matches its shape.
+title = "ZhEaIsNsAaBn.Essentials gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "SonarQube project key (public identifier, not a secret)"
+regexes = [
+  '''ZHEAISNSAABN_ZhEaIsNsAaBn\.Essentials_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
+]

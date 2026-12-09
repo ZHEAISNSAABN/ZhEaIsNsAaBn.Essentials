@@ -8,6 +8,9 @@
          A ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118). -->
     <RootNamespace>ZhEaIsNsAaBn.Utilities</RootNamespace>
     <VersionPrefix>0.9.0</VersionPrefix>
+    <!-- Core packages must run in MAUI and trimmed/AOT apps (docs/STYLE_GUIDE.md): declare it, so the trim/AOT analyzers guard every build. -->
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
     <Description>Result type for ZhEaIsNsAaBn packages: LayerResponse, LayerResponse of T, bilingual Error records and notification enums.</Description>
     <!-- CA1000: static factories on LayerResponse<TResult> (Success, Failure) are the house pattern (docs/STYLE_GUIDE.md S3). -->
     <NoWarn>$(NoWarn);CA1000</NoWarn>

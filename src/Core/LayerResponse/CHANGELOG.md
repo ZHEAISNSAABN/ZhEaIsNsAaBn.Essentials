@@ -7,6 +7,8 @@ First release. Targets `net8.0` and `net10.0`.
 - **Error localization (any language):** `Error.Arguments` (named placeholders), `Error.LocalizedMessage` / `LocalizedMessage( Locale, Message )`, `IErrorLocalizer` + `ErrorLocalizer` (culture chain, app sources first, neutral English, then `Message`), `IErrorMessageSource` + `ResourceErrorMessageSource` (`.resx`, resource name = error code). `Error.Message` is the English developer text.
 - **Transitional:** `MessageAR` is used as the `ar` text when no source has one; it is removed once every catalog ships `.resx` files.
 - **`TryGetResult` and deconstruction** on `LayerResponse<T>`: `response.TryGetResult( out var value )` and `var ( ok, value, errors ) = response;` read the value without ever silently turning a failure into `default`.
+- **Cancellation never converts:** the implicit conversion from `Exception` rethrows `OperationCanceledException` (including `TaskCanceledException`) instead of wrapping it, so `return ex;` in a catch block cannot stop cancellation from propagating. `LayerResponse` (non-generic) gains the same exception conversion `LayerResponse<T>` already had.
+- **Trim/AOT compatible:** the package declares `IsTrimmable` and `IsAotCompatible`; the trim/AOT analyzers guard every build.
 - **JSON round-trip for responses:** `LayerResponse` / `LayerResponse<T>` deserialize through a `[JsonConstructor]` that re-checks the invariants, so invalid wire data (success with errors, a failure with none) is rejected on read. The computed `IsFailure` / `IsFailureOrEmpty` are not serialized, so writing a response never runs the empty check (which can enumerate the result).
 
 ### Migrating from the earlier private package
@@ -24,7 +26,11 @@ First release. Targets `net8.0` and `net10.0`.
     `Unknown` writes as `"Unknown"` and reads back from `"Unknown"` or `""`; names read back case-insensitively (`"high"` -> `High`).
   - Null arguments fail loudly with `ArgumentNullException` / `ArgumentException` instead of being stored or surfacing as `NullReferenceException`; every factory and operator documents its exceptions.
   - `Error.Unknown` has `Type` `General` (was `""`). `Severity.Value` is get-only.
+  - An `Error` owns its `Arguments` and `AdditionalData` copies: mutating the caller's dictionary after construction (or after a `with`) no longer changes the error or its hash, so `HashSet<Error>` dedup stays sound.
+  - Empty or whitespace error codes are rejected with `ArgumentException` (construction and `with`); only `Error.None` has no code, and its JSON shape still round-trips.
+  - `Severity` reads JSON `null` as `Unknown`, as documented (the converter now handles null instead of falling back to the constructor default).
   - A numeric argument read back from JSON formats with the wanted culture again (`1,5` in de-DE, not `1.5`).
 
 ### Removed
 - `LayerResponseAsync` / `LayerResponseAsync<T>` (paused state) - deferred, not in 0.9.0. The paused `Pause()` factories go with them.
+- The `new`-hidden generic `ToLayerResponse<TResult2>` duplicate on `LayerResponse<T>` - the base `LayerResponse.ToLayerResponse<TResult>` serves the same calls, including through the derived type name.

@@ -15,7 +15,11 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 
 - OVERRIDE ST-FMT-15: Arabic localized error messages stay inline in the error catalog and its tests (scope: src/Core/LayerResponse/Errors/**, tests/**) — the Arabic catalog is product data (MessageAR); a .resx migration is tracked as future work, and zh.json chars_allow mirrors this scope.
 - OVERRIDE ST-DEP-03: Microsoft.SourceLink.GitHub stays on the SDK-coupled 10.0.403 line despite 63 open PRs — the version follows the .NET SDK servicing line, not the standalone latest.
-- decision: NUnit3TestAdapter 4.6.0 has 1 recent unreplied issue (ST-DEP-03); bump evaluated with the NUnit 5 move - review: 2027-03-01
+- BYPASS ST-ERR-05: the implicit Exception conversion (`return ex;`) stays as the S3 idiom — it converts at the explicit return site, never deep in the stack, and OperationCanceledException is rethrown via ExceptionDispatchInfo so cancellation always propagates — approved: Hassan, review: 2027-06-01
+- BYPASS ST-NAME-13: the namespace is ZhEaIsNsAaBn.Utilities, not project-plus-folder — a ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118) — approved: Hassan, review: 2027-06-01
+- OVERRIDE ST-CI-10: locked restore (--locked-mode) plus zh health advisory checks and the SonarQube gate — dependency review is unavailable on a private repo without GHAS.
+- OVERRIDE ST-SEC-16: SonarQube taint/security rules in the CI gate, plus gitleaks and zizmor steps — CodeQL is unavailable under private repo licensing.
+- decision: NUnit3TestAdapter 6.3.1 (ST-DEP-03); 6.4.0 released 2026-12-02, bump evaluated with the NUnit 5 move - review: 2027-03-01
 - Local pins kept from before adoption: S101 and S1135 severities are `none` in `.editorconfig` (TODO tracking is handled by the Sonar multicriteria ignore in CI); the Sonar server profile still analyses both.
 - Multi-target `net8.0;net10.0` stays until no consuming app is on .NET 8 (project fact below); the generalized guide's net10 default applies to new packages.
 
@@ -78,7 +82,9 @@ New packages use a namespace that matches their package name, unless the same hi
 - Reading the value: `TryGetResult( out var value )` or deconstruction - `var ( ok, value, errors ) = response;`.
   There is **no implicit conversion from a response to its value**: a failed response read as a value would
   silently become `default`, so the failure must stay visible. The in-conversions stay (`return value;`,
-  `return error;`, `return ex;`), as does the conversion to the first `Error`.
+  `return error;`, `return ex;`), as does the conversion to the first `Error`. The exception conversion never
+  wraps cancellation: an `OperationCanceledException` is rethrown (BYPASS ST-ERR-05 above), so `return ex;` in a
+  catch block cannot stop cancellation from propagating.
 - `IsFailureOrEmpty` means failure, or success with **no value**: `null`, an empty string, or an empty
   collection/sequence. A default value such as `0` or `false` is a real answer and does **not** count as empty.
   It never executes an `IQueryable` result (a queryable counts as not empty) - a property must not run a query.
@@ -101,6 +107,12 @@ New packages use a namespace that matches their package name, unless the same hi
   `ErrorLocalizer` unwraps `JsonElement` values before formatting, so a round-tripped number keeps the wanted
   culture's formatting.
 - `Exception` and `AdditionalData` are **never serialized** - logs only.
+- An `Error` owns its `Arguments` and `AdditionalData`: both are copied on construction (and on `with`), so
+  mutating the caller's dictionary afterwards cannot change the error or move its hash inside a `HashSet<Error>`.
+- `Code` is never empty or whitespace - clients branch on it, and only `Error.None` has no code. Construction
+  and `with` reject empty codes; `None`'s all-empty JSON shape is the one read-back exception.
+- `Message` is serialized with the error (developer text and last user fallback), so it must never carry secrets
+  or internal detail. Text written for users goes through `LocalizedMessage`, filled by the API edge.
 - `CommonErrors` holds the predefined catalog: `NotFound`, `OperationHasBeenCanceled`, `Undocumented` - each
   with real Arabic and English text and `Type` `General`. There is exactly one "unknown" error:
   `Error.Unknown( exception )`, code `Unknown`.

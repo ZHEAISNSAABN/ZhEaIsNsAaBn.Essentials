@@ -277,3 +277,47 @@ the helper modules bundled into the published package). Pin bumps: edit
 CI is unchanged by this move: the .NET analyzers generated from the guide plus the
 SonarQube quality gate remain the enforcement. Adding a `zh` step to CI is a separate
 future decision, not part of this migration.
+
+## 13. Pre-publish review round 3 (live trial of the stack-code-review skill, 2026-12-04)
+
+The first live trial of the stack-code-review skill (full edition) reviewed this repo
+read-only: 0 BLOCKER, 3 HIGH, 3 MEDIUM, 7 LOW. Fixes land before the 0.9.0 publish
+freezes the public API. Decisions taken while fixing:
+
+- **Exception conversion (HIGH 1):** the implicit `Exception` conversion stays (the S3
+  `return ex;` idiom), now with `BYPASS ST-ERR-05` in the guide and an
+  `OperationCanceledException` guard: cancellation is rethrown via
+  `ExceptionDispatchInfo`, so `return ex;` can never swallow it. The non-generic
+  `LayerResponse` gains the same conversion for symmetry. The alternative - removing
+  the conversion before 0.9.0 - stays open for Hassan to choose in PR review.
+- **Message on the wire (Q2):** `Error.Message` stays serialized (developer text, last
+  user fallback). The contract is now explicit in the XML docs and guide S4: Message
+  must never carry secrets or internal detail; user-facing text is `LocalizedMessage`.
+- **Conversion surface (Q3):** the `new`-hidden generic `ToLayerResponse<TResult2>`
+  duplicate on `LayerResponse<TResult>` is removed; the base generic serves the same
+  calls through the derived name. The non-generic copy stays.
+- **Error ownership (MEDIUM 5, LOW 11):** `Arguments`/`AdditionalData` are snapshot
+  copies (constructor and `with`), so an error's hash cannot move. Empty/whitespace
+  codes are rejected everywhere except `Error.None`'s own JSON shape.
+- **CI hardening (HIGH 2-3, LOW 9, 12):** locked restore (`--locked-mode`, build
+  `--no-restore`) with the SDK pinned exactly (`global.json` rollForward `disable`):
+  the implicit ILLink.Tasks version follows the SDK servicing line, so a floating SDK
+  breaks locked restore on every servicing bump (NU1004, hit on this PR's first CI
+  runs); SDK bumps are now deliberate (edit global.json + refresh the lock files); gitleaks secret scan and zizmor workflow lint as pinned,
+  checksum-verified steps; SBOM (SPDX) generated per run beside the package;
+  BuildReports pins carry branch/date comments. Dependency review and CodeQL are
+  recorded as OVERRIDEs (private repo, no GHAS) with SonarQube taint as the
+  compensating control.
+- **Drift (LOW 13):** the editorconfig pack is re-adopted at its current full
+  pinning (375 S-rules; this repo previously carried a 40-rule subset, which made
+  "missing locally" structural). Drift now blocks on material drift
+  (`--fail-on material`); the five intentional deviations (S101/S1135 local pins,
+  S104/S134/S138 pack-stricter caps) are allowlisted with reasons. Only
+  `.editorconfig` was re-adopted; `Directory.Build.*` stay repo-owned.
+- **Tools pin (LOW 8):** `requirements-tools.txt` carries hashes and an evidence
+  comment; `install-tools.sh` installs with `--require-hashes`.
+- **Trim/AOT (LOW 10):** `IsTrimmable` + `IsAotCompatible` declared on LayerResponse;
+  the trim/AOT analyzers guard every build.
+- **Scope:** SkillSpector and the review skill do not run in this repo's CI -
+  Essentials is a library; the judgment layer lives in the agent on PRs (Hassan,
+  2026-12-04).
