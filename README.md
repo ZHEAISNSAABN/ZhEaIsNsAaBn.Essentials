@@ -19,7 +19,7 @@ behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 |---|---|
 | `ZhEaIsNsAaBn.LayerResponse` | `LayerResponse` / `LayerResponse<T>` result type with coded, localizable `Error` records |
 
-Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` - docs: <https://hassanragai.dev/Documentations/LayerResponse/>
+Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` - docs: <https://hassanragai.dev/Documentations/Essentials/LayerResponse/>
 
 More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `APIResponses`, `ExceptionHandlers`, `OpenAPI.Basics`, `Serilog.BasicLog`.
 
@@ -92,7 +92,7 @@ Published from every Dev, UAT and Prod run to <https://hassanragai.dev/BuildRepo
 ## Documentations
 
 LayerResponse's API reference and guide, built by this repo from its own source, at
-<https://hassanragai.dev/Documentations/LayerResponse/> (bare = Prod; branches `/dev/`,
+<https://hassanragai.dev/Documentations/Essentials/LayerResponse/> (bare = Prod; branches `/dev/`,
 `/uat/`, `/prod/`; Prod versions `/prod/<version>/`, e.g. `0.9.0`).
 
 Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` - metadata
@@ -103,7 +103,7 @@ and Prod runs to the Cloudflare Pages project `zheaisnsaabn-docs-layerresponse`.
 (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
 The `hassanragai.dev/Documentations/*` route on the `documentations-proxy` Worker exists
-(verified 2026-11-28) - the docs site serves at <https://hassanragai.dev/Documentations/LayerResponse/>.
+(verified 2026-11-28) - the docs site serves at <https://hassanragai.dev/Documentations/Essentials/LayerResponse/>.
 
 ## Repo settings
 

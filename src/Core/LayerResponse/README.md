@@ -112,10 +112,10 @@ Use it for expected failures callers must handle: not found, validation, conflic
 
 ## Additional documentation
 
-- [Documentation and guides](https://hassanragai.dev/Documentations/LayerResponse/)
-- [API reference](https://hassanragai.dev/Documentations/LayerResponse/api/ZhEaIsNsAaBn.LayerResponse/)
+- [Documentation and guides](https://hassanragai.dev/Documentations/Essentials/LayerResponse/)
+- [API reference](https://hassanragai.dev/Documentations/Essentials/LayerResponse/api/ZhEaIsNsAaBn.LayerResponse/)
 - [NuGet package](https://www.nuget.org/packages/ZhEaIsNsAaBn.LayerResponse)
-- [Changelog](https://hassanragai.dev/Documentations/LayerResponse/) - release notes ship with each version on NuGet.
+- [Changelog](https://hassanragai.dev/Documentations/Essentials/LayerResponse/) - release notes ship with each version on NuGet.
 
 ## Feedback
 
