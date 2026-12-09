@@ -400,7 +400,7 @@ jobs:
         if: >-
           ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
               && (steps.test.outcome == 'success' || steps.test.outcome == 'failure') }}
-        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-reports@fb01f8b766706b9d5dcf493d777ab9e0bb3e03ae # BuildReports Dev 2026-12-03
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-reports@ee11e71d158e540f747e1193401f26ad3e59fad0 # BuildReports Dev 2026-12-03
         with:
           manifest: artifacts/manifest.json
           out-dir: artifacts/site
