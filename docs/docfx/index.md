@@ -1,13 +1,14 @@
 # ZhEaIsNsAaBn.LayerResponse
 
-The result type for any .NET app - `LayerResponse` / `LayerResponse<T>` with coded, localizable
-`Error` records. Every fallible call returns one: never a bare value, never `null`, never an
-exception for an expected failure. No dependencies but .NET itself.
+Result pattern for .NET: return success or coded, localizable errors for expected failures instead of throwing
+exceptions. `LayerResponse` / `LayerResponse<T>` carry either a value or `Error` records clients branch on by
+`Code`. Built-in `CommonErrors` texts ship in English, Arabic, German, Spanish, French and Portuguese. No
+dependencies but .NET itself; trim/AOT-friendly.
 
 ## Install
 
 ```bash
-dotnet add package ZhEaIsNsAaBn.LayerResponse --version 0.9.0
+dotnet add package ZhEaIsNsAaBn.LayerResponse
 ```
 
 Targets `net8.0` and `net10.0`.
@@ -17,21 +18,26 @@ Targets `net8.0` and `net10.0`.
 ```csharp
 using ZhEaIsNsAaBn.Utilities;
 
-LayerResponse<Order> GetOrder(int id)
+LayerResponse<Order> GetOrder( int id )
 {
-    if (id <= 0)
-        return LayerResponse<Order>.Failure(CommonErrors.NotFound("order"));
-
-    return LayerResponse<Order>.Success(new Order(id));
+    var order = _orders.Find( id );
+    return order is null ? CommonErrors.NotFound : order;
 }
 
-var result = GetOrder(42);
-if (result.IsSuccess)
-    Console.WriteLine(result.Result!.Id);
+if ( GetOrder( 42 ).TryGetResult( out var found ) )
+{
+    Console.WriteLine( found.Id );
+}
 ```
 
 ## What to read next
 
+- [Getting started](getting-started.md) - return results, read values safely, create errors
+- [ASP.NET Core edge](aspnetcore.md) - map error codes to HTTP status codes
+- [Localization](localization.md) - built-in languages, `.resx` sources, placeholders
+- [JSON and cancellation](json-and-cancellation.md) - wire contract and cancellation rules
+- [Migration](migration.md) - from exceptions, ErrorOr, FluentResults and OneOf
+- [FAQ](faq.md) - common questions
 - [API reference](api/ZhEaIsNsAaBn.LayerResponse/toc.yml) - every public type, generated from the XML docs
 - [Guides](guides/) - the agreed decisions and the style guide this repo is built under
 - [Changelog](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/blob/Dev/src/Core/LayerResponse/CHANGELOG.md)

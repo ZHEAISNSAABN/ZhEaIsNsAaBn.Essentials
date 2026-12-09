@@ -13,7 +13,7 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 
 ## Generalized guide overrides
 
-- OVERRIDE ST-FMT-15: Arabic localized error messages stay inline in the error catalog and its tests (scope: src/Core/LayerResponse/Errors/**, tests/**) — the Arabic catalog is product data (MessageAR); a .resx migration is tracked as future work, and zh.json chars_allow mirrors this scope.
+- OVERRIDE ST-FMT-15: localized error texts are product data in `.resx` resources and tests (scope: src/Core/LayerResponse/Errors/**, tests/**) — built-in CommonErrors texts ship as resources in English, Arabic, German, Spanish, French and Portuguese, and zh.json chars_allow mirrors this scope.
 - OVERRIDE ST-DEP-03: Microsoft.SourceLink.GitHub stays on the SDK-coupled 10.0.403 line despite 63 open PRs — the version follows the .NET SDK servicing line, not the standalone latest.
 - BYPASS ST-ERR-05: the implicit Exception conversion (`return ex;`) stays as the S3 idiom — it converts at the explicit return site, never deep in the stack, and OperationCanceledException is rethrown via ExceptionDispatchInfo so cancellation always propagates — approved: Hassan, review: 2027-06-01
 - BYPASS ST-NAME-13: the namespace is ZhEaIsNsAaBn.Utilities, not project-plus-folder — a ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118) — approved: Hassan, review: 2027-06-01
@@ -97,8 +97,9 @@ New packages use a namespace that matches their package name, unless the same hi
 
 ## 4. Errors
 
-- `Error` is a sealed record: `Code` (stable key clients read), `Type`, `Message` (English, for developers),
-  `MessageAR` (transitional - removed once every error catalog ships `.resx` files), `Severity`, `Arguments`.
+- `Error` is a sealed record: `Code` (stable key clients read), `Type`, `Message` (English, for developers and
+  last fallback), `Severity`, `Arguments`, `LocalizedMessage` (resolved user text, set at the edge). User texts live
+  in message sources keyed by `Code`, never in per-language properties on the error.
 - Two errors are equal when `Code`, `Type` and `Arguments` match - message text, severity, localization,
   exception and additional data do not take part, so a localized or JSON-round-tripped copy still equals the
   original, and a `HashSet<Error>` dedups. `null` arguments and an empty argument set mean the same thing.
@@ -113,9 +114,13 @@ New packages use a namespace that matches their package name, unless the same hi
   and `with` reject empty codes; `None`'s all-empty JSON shape is the one read-back exception.
 - `Message` is serialized with the error (developer text and last user fallback), so it must never carry secrets
   or internal detail. Text written for users goes through `LocalizedMessage`, filled by the API edge.
-- `CommonErrors` holds the predefined catalog: `NotFound`, `OperationHasBeenCanceled`, `Undocumented` - each
-  with real Arabic and English text and `Type` `General`. There is exactly one "unknown" error:
-  `Error.Unknown( exception )`, code `Unknown`.
+- `CommonErrors` holds the lean predefined catalog (eight codes): `NotFound`, `OperationHasBeenCanceled`,
+  `Undocumented` (`Type` `General`), `ValidationFailed` (`Validation`), `Unauthorized` and `Forbidden`
+  (`Security`), `Conflict` (`Conflict`), `Unavailable` (`Availability`). Built-in texts ship as `.resx` resources
+  in English, Arabic, German, Spanish, French and Portuguese; app sources override them. A new common error must
+  be universal, an expected failure, client-branchable, free of domain nouns, and mappable at the API edge; the
+  catalog stays at eight until a distinct client action proves another code. There is exactly one "unknown"
+  error: `Error.Unknown( exception )`, code `Unknown`, localized from the same built-in resources.
 
 ## 5. JSON
 

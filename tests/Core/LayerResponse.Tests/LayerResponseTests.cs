@@ -308,15 +308,11 @@ public class LayerResponseTests
 
     [ Test ]
     public void Error_WithNullCode_ThrowsArgumentNull()
-        => Assert.Throws<ArgumentNullException>( () => new Error( null!, "رسالة", "Message" ) );
+        => Assert.Throws<ArgumentNullException>( () => new Error( null!, "Message" ) );
 
     [ Test ]
     public void Error_WithNullMessage_ThrowsArgumentNull()
-        => Assert.Multiple( () =>
-        {
-            Assert.Throws<ArgumentNullException>( () => new Error( "Code1", null!, "Message" ) );
-            Assert.Throws<ArgumentNullException>( () => new Error( "Code1", "رسالة", null! ) );
-        } );
+        => Assert.Throws<ArgumentNullException>( () => new Error( "Code1", null! ) );
 
     [ Test ]
     public void ErrorUnknown_WithNullException_ThrowsArgumentNull()
@@ -329,8 +325,8 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_IgnoresMessageSeverityAndLocalization()
     {
-        var plain     = new Error( "Code1", "Type1", "رسالة", "Message", Severity.High );
-        var localized = new Error( "Code1", "Type1", "أخرى", "Other", Severity.Low ) { LocalizedMessage = new LocalizedMessage( "fr", "Autre" ) };
+        var plain     = new Error( "Code1", "Type1", "Message", Severity.High );
+        var localized = new Error( "Code1", "Type1", "Other", Severity.Low ) { LocalizedMessage = new LocalizedMessage( "fr", "Autre" ) };
 
 
         Assert.Multiple( () =>
@@ -343,8 +339,8 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_DifferentArguments_AreNotEqual()
     {
-        var email = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email" } };
-        var name  = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Name" } };
+        var email = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email" } };
+        var name  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Name" } };
 
 
         Assert.That( name, Is.Not.EqualTo( email ) );
@@ -353,8 +349,8 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_ArgumentsOrderDoesNotMatter()
     {
-        var first  = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10 } };
-        var second = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10, [ "Field" ] = "Email" } };
+        var first  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10 } };
+        var second = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10, [ "Field" ] = "Email" } };
 
 
         Assert.Multiple( () =>
@@ -367,8 +363,8 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_NullAndEmptyArguments_AreEqual()
     {
-        var none  = new Error( "Code1", "رسالة", "Message" );
-        var empty = new Error( "Code1", "رسالة", "Message" ) { Arguments = new Dictionary<string, object?>() };
+        var none  = new Error( "Code1", "Message" );
+        var empty = new Error( "Code1", "Message" ) { Arguments = new Dictionary<string, object?>() };
 
 
         Assert.That( empty, Is.EqualTo( none ) );
@@ -377,7 +373,7 @@ public class LayerResponseTests
     [ Test ]
     public void Error_JsonRoundTrip_StaysEqualAndDedups()
     {
-        var error = new Error( "Code1", "Type1", "رسالة", "Message", Severity.High );
+        var error = new Error( "Code1", "Type1", "Message", Severity.High );
 
 
         var copy = JsonSerializer.Deserialize<Error>( JsonSerializer.Serialize( error ) );
@@ -393,7 +389,7 @@ public class LayerResponseTests
     [ Test ]
     public void Error_JsonRoundTrip_WithArguments_StaysEqualAndDedups()
     {
-        var error = new Error( "TooLong", "طويل", "{Field} is longer than {Max}" )
+        var error = new Error( "TooLong", "{Field} is longer than {Max}" )
         {
             Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10, [ "Ratio" ] = 1.5, [ "Flag" ] = true }
         };
@@ -413,10 +409,10 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_ArgumentValuesCompareByTextForm()
     {
-        var asInt  = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10 } };
-        var asLong = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10L } };
-        var asText = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = "10" } };
-        var other  = new Error( "TooLong", "طويل", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 11 } };
+        var asInt  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10 } };
+        var asLong = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10L } };
+        var asText = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = "10" } };
+        var other  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 11 } };
 
 
         Assert.Multiple( () =>
@@ -496,7 +492,7 @@ public class LayerResponseTests
     [ Test ]
     public void Error_JsonRoundTrip_KeepsPublicFields()
     {
-        var error = new Error( "Code1", "Type1", "رسالة", "Message", Severity.High );
+        var error = new Error( "Code1", "Type1", "Message", Severity.High );
 
 
         var copy = JsonSerializer.Deserialize<Error>( JsonSerializer.Serialize( error ) );
@@ -506,7 +502,6 @@ public class LayerResponseTests
         {
             Assert.That( copy!.Code,     Is.EqualTo( "Code1" ) );
             Assert.That( copy.Type,      Is.EqualTo( "Type1" ) );
-            Assert.That( copy.MessageAR, Is.EqualTo( "رسالة" ) );
             Assert.That( copy.Message,   Is.EqualTo( "Message" ) );
             Assert.That( copy.Severity,  Is.EqualTo( Severity.High ) );
         } );
@@ -515,7 +510,7 @@ public class LayerResponseTests
     [ Test ]
     public void Severity_Serializes_AsPlainString_NotValueObject()
     {
-        var error = new Error( "Code1", "Type1", "رسالة", "Message", Severity.High );
+        var error = new Error( "Code1", "Type1", "Message", Severity.High );
 
 
         var json = JsonSerializer.Serialize( error );
@@ -552,7 +547,7 @@ public class LayerResponseTests
     [ TestCase( "High" ) ]
     public void Severity_Deserializes_CaseInsensitively( string text )
     {
-        var json = $$"""{"Code":"C","Type":"T","MessageAR":"a","Message":"b","Severity":"{{text}}"}""";
+        var json = $$"""{"Code":"C","Type":"T","Message":"b","Severity":"{{text}}"}""";
 
 
         Assert.That( JsonSerializer.Deserialize<Error>( json )!.Severity, Is.EqualTo( Severity.High ) );
@@ -562,8 +557,8 @@ public class LayerResponseTests
     public void Severity_Deserializes_LowAndUnknownNames()
         => Assert.Multiple( () =>
         {
-            Assert.That( JsonSerializer.Deserialize<Error>( """{"Code":"C","Type":"T","MessageAR":"a","Message":"b","Severity":"low"}""" )!.Severity, Is.EqualTo( Severity.Low ) );
-            Assert.That( JsonSerializer.Deserialize<Error>( """{"Code":"C","Type":"T","MessageAR":"a","Message":"b","Severity":"Banana"}""" )!.Severity.Value, Is.EqualTo( "Banana" ) );
+            Assert.That( JsonSerializer.Deserialize<Error>( """{"Code":"C","Type":"T","Message":"b","Severity":"low"}""" )!.Severity, Is.EqualTo( Severity.Low ) );
+            Assert.That( JsonSerializer.Deserialize<Error>( """{"Code":"C","Type":"T","Message":"b","Severity":"Banana"}""" )!.Severity.Value, Is.EqualTo( "Banana" ) );
         } );
 
     [ Test ]
@@ -610,7 +605,7 @@ public class LayerResponseTests
     [ Test ]
     public void Response_Deserialize_SuccessWithErrors_Throws()
     {
-        var json = """{"IsSuccess":true,"Errors":[{"Code":"X","Type":"General","MessageAR":"a","Message":"b","Severity":"Medium"}],"Result":5}""";
+        var json = """{"IsSuccess":true,"Errors":[{"Code":"X","Type":"General","Message":"b","Severity":"Medium"}],"Result":5}""";
 
 
         Assert.Catch( () => JsonSerializer.Deserialize<LayerResponse<int>>( json ) );

@@ -82,25 +82,25 @@ public class ResourceErrorMessageSourceTests
         => Assert.Throws<ArgumentNullException>( () => new ResourceErrorMessageSource( null! ) );
 
     [ Test ]
-    public void Localize_ThroughResourceSource_FrenchFallsBackToEnglishWithEnglishLocale()
+    public void Localize_ThroughResourceSource_UnsupportedCultureFallsBackToEnglishWithEnglishLocale()
     {
         var localizer = new ErrorLocalizer( [ new ResourceErrorMessageSource( _resources ) ] );
-        var error     = new Error( "NotFound", "العنصر غير موجود", "The item was not found" );
+        var error     = new Error( "NotFound", "The item was not found" );
 
 
-        var result = localizer.Localize( error, Culture( "fr" ) );
+        var result = localizer.Localize( error, Culture( "ja" ) );
 
 
-        // No French satellite: the neutral resource text answers, labelled "en" - English
-        // text is never reported under the requested French locale.
+        // No Japanese satellite and no built-in Japanese text: the neutral resource text answers,
+        // labelled "en" - English text is never reported under the requested locale.
         Assert.That( result, Is.EqualTo( new LocalizedMessage( "en", "The item was not found (resource)." ) ) );
     }
 
     [ Test ]
-    public void Localize_ThroughResourceSource_ArabicWinsOverMessageAR()
+    public void Localize_ThroughResourceSource_AppArabicWinsOverBuiltInText()
     {
         var localizer = new ErrorLocalizer( [ new ResourceErrorMessageSource( _resources ) ] );
-        var error     = new Error( "NotFound", "العنصر غير موجود", "The item was not found" );
+        var error     = new Error( "NotFound", "The item was not found" );
 
 
         var result = localizer.Localize( error, Culture( "ar-EG" ) );

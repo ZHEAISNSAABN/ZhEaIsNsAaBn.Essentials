@@ -58,9 +58,9 @@ public class ErrorHardeningTests
     public void Error_WithEmptyOrWhitespaceCode_ThrowsArgument()
         => Assert.Multiple( () =>
         {
-            Assert.Throws<ArgumentException>( () => new Error( "", "رسالة", "Message" ) );
-            Assert.Throws<ArgumentException>( () => new Error( "   ", "رسالة", "Message" ) );
-            Assert.Throws<ArgumentException>( () => new Error( "", "General", "رسالة", "Message" ) );
+            Assert.Throws<ArgumentException>( () => new Error( "", "Message" ) );
+            Assert.Throws<ArgumentException>( () => new Error( "   ", "Message" ) );
+            Assert.Throws<ArgumentException>( () => new Error( "", "General", "Message" ) );
             Assert.Throws<ArgumentException>( () => _ = CommonErrors.NotFound with { Code = "" } );
             Assert.Throws<ArgumentException>( () => _ = CommonErrors.NotFound with { Code = " " } );
         } );
@@ -81,7 +81,7 @@ public class ErrorHardeningTests
     public void Error_OwnsItsArgumentsCopy()
     {
         var arguments = new Dictionary<string, object?> { [ "Field" ] = "Email" };
-        var error     = new Error( "ValidationFailed", "فشل التحقق", "Validation failed" ) { Arguments = arguments };
+        var error     = new Error( "ValidationFailed", "Validation failed" ) { Arguments = arguments };
         var set       = new HashSet<Error> { error };
 
 
@@ -101,7 +101,7 @@ public class ErrorHardeningTests
     public void Error_OwnsItsAdditionalDataCopy()
     {
         var data  = new Dictionary<string, object> { [ "TraceId" ] = "abc" };
-        var error = new Error( "Boom", "خطأ", "Boom", additionalData: data );
+        var error = new Error( "Boom", "Boom", additionalData: data );
 
 
         data[ "TraceId" ] = "changed";
@@ -132,16 +132,15 @@ public class ErrorHardeningTests
     public void Error_Deconstruct_SplitsParts()
     {
         var exception = new InvalidOperationException( "boom" );
-        var error     = new Error( "Boom", "خطأ", "Boom", Severity.High, exception );
+        var error     = new Error( "Boom", "Boom", Severity.High, exception );
 
 
-        var ( code, messageAR, message, severity, errorException, additionalData ) = error;
+        var ( code, message, severity, errorException, additionalData ) = error;
 
 
         Assert.Multiple( () =>
         {
             Assert.That( code,           Is.EqualTo( "Boom" ) );
-            Assert.That( messageAR,      Is.EqualTo( "خطأ" ) );
             Assert.That( message,        Is.EqualTo( "Boom" ) );
             Assert.That( severity,       Is.EqualTo( Severity.High ) );
             Assert.That( errorException, Is.SameAs( exception ) );

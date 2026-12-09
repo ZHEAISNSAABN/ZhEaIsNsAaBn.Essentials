@@ -12,6 +12,22 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// <see cref="LayerResponse.Errors"/>. <c>return value;</c>, <c>return error;</c> and <c>return ex;</c> all convert implicitly.
 /// Read the value with <see cref="TryGetResult"/> or by deconstructing, so a failure is never silently read as a value.
 /// </summary>
+/// <remarks>
+/// There is no implicit conversion from a response to its value. <c>0</c> and <c>false</c> are real answers, not empty
+/// results; <see cref="IsFailureOrEmpty"/> covers failure plus <see langword="null"/>, empty-string and
+/// empty-collection successes.
+/// </remarks>
+/// <example>
+/// <code>
+/// LayerResponse&lt;Order&gt; GetOrder( int id )
+/// {
+///     var order = _orders.Find( id );
+///     return order is null ? CommonErrors.NotFound : order;
+/// }
+///
+/// if ( GetOrder( 42 ).TryGetResult( out var found ) ) { Console.WriteLine( found.Id ); }
+/// </code>
+/// </example>
 /// <typeparam name="TResult">The value type.</typeparam>
 public class LayerResponse< TResult > : LayerResponse
 {

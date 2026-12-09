@@ -1,0 +1,18 @@
+# Dependabot version updates (security + freshness). SDK stays pinned in global.json on purpose:
+# SDK bumps are deliberate (edit global.json + refresh lock files), so no SDK ecosystem here.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    target-branch: Dev
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: Dev
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
