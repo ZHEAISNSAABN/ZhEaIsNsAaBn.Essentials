@@ -109,6 +109,7 @@ jobs:
       # local hooks are no longer the only enforcement. metrics/health stay advisory
       # (network-dependent), so they are skipped here; the tools pin is hash-verified.
       - name: SlopThreshold (zh check)
+        id: zh
         shell: bash
         env:
           # zh drift reads the SonarQube quality profile; without the token it 401s.
@@ -365,9 +366,15 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           TEST_OUTCOME: ${{ steps.test.outcome }}
+          ZH_OUTCOME: ${{ steps.zh.outcome }}
           BRANCH: ${{ github.ref_name }}
           COMMIT: ${{ github.sha }}
         run: |
+          if [ "$ZH_OUTCOME" = "success" ]; then
+            zh_status=pass; zh_message="zh gate passing"
+          else
+            zh_status=fail; zh_message="zh gate failing"
+          fi
           if [ "$TEST_OUTCOME" = "success" ]; then
             status=passed; report_status=pass; summary="All tests passed"
             echo "All tests passed on $BRANCH ($COMMIT)." > artifacts/unit-tests.txt
@@ -386,13 +393,16 @@ jobs:
             --arg status "$status" \
             --arg report_status "$report_status" \
             --arg summary "$summary" \
+            --arg zh_status "$zh_status" \
+            --arg zh_message "$zh_message" \
             '{project: {name: "ZhEaIsNsAaBn.Essentials", slug: "essentials", version: $version,
                          branch: $branch, commit: $commit, status: $status,
                          repoUrl: "https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials"},
               reports: [{slug: "unit-tests", title: "Unit tests", status: $report_status,
                           summary: $summary, textFile: "unit-tests.txt"}],
               coverage: {threshold: 0, href: "coverage/"},
-              badges: [{slug: "version", label: "version", message: ("v" + $version), status: "info"}]}' \
+              badges: [{slug: "version", label: "version", message: ("v" + $version), status: "info"},
+                       {slug: "slopthreshold", label: "SlopThreshold", message: $zh_message, status: $zh_status, icon: "brand"}]}' \
             > artifacts/manifest.json
 
       - name: Build reports site

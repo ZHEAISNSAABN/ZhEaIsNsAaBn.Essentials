@@ -350,3 +350,6 @@ then lands before any promotion, while 0.9.0 is still unpublished:
   (tags, chars, ci, drift) on every run, with the hash-pinned tools install.
   metrics/health stay advisory because they depend on network fetches; SkillSpector
   stays out (Essentials is a library, not a skill).
+- **SlopThreshold badge adopted:** the reports manifest carries a `slopthreshold`
+  badge (brand icon) driven by the CI `zh check` outcome, shown on the reports
+  landing and in the README badge row.

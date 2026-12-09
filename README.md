@@ -3,6 +3,7 @@
 [![CI](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/actions/workflows/ci.yml/badge.svg?branch=Dev)](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/actions/workflows/ci.yml?query=branch%3ADev)
 [![Coverage](https://hassanragai.dev/BuildReports/essentials/coverage/badge_linecoverage.svg)](https://hassanragai.dev/BuildReports/essentials/coverage/)
 [![SonarQube ](https://hassanragai.dev/BuildReports/essentials/sonar/alert_status.svg)](https://hassanragai.dev/BuildReports/essentials/sonar/)
+[![SlopThreshold](https://hassanragai.dev/BuildReports/essentials/badges/slopthreshold.svg)](https://hassanragai.dev/BuildReports/essentials/)
 
 Essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
 
