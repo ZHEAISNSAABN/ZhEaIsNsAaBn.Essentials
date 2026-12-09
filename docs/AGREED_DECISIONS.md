@@ -274,9 +274,9 @@ the helper modules bundled into the published package). Pin bumps: edit
 `scripts/zh.sh check` and `scripts/zh.sh drift`, and move the adoption line in
 `docs/STYLE_GUIDE.md` when the guide version changes.
 
-CI is unchanged by this move: the .NET analyzers generated from the guide plus the
-SonarQube quality gate remain the enforcement. Adding a `zh` step to CI is a separate
-future decision, not part of this migration.
+CI was unchanged by this move: the .NET analyzers generated from the guide plus the
+SonarQube quality gate remained the enforcement. The `zh` CI gate landed later, in
+the pre-publish patch (section 14).
 
 ## 13. Pre-publish review round 3 (live trial of the stack-code-review skill, 2026-12-04)
 
@@ -346,3 +346,7 @@ then lands before any promotion, while 0.9.0 is still unpublished:
   `Forbidden`, `Conflict`, `Unavailable` - for eight codes total, capped until a
   distinct client action proves another. `AlreadyExists`, `Timeout` and
   `RateLimited` stay Tier-2.
+- **SlopThreshold in CI:** Essentials CI now runs `zh check --skip metrics,health`
+  (tags, chars, ci, drift) on every run, with the hash-pinned tools install.
+  metrics/health stay advisory because they depend on network fetches; SkillSpector
+  stays out (Essentials is a library, not a skill).

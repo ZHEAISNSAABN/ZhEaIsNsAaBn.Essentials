@@ -173,7 +173,7 @@ already a branch.
 
 ## 11. CI
 
-`.github/workflows/ci.yml` builds and tests the whole solution on every push / PR, runs the SonarQube
+`.github/workflows/ci.yml` runs the SlopThreshold `zh check` gate (tags, chars, ci, drift; metrics/health advisory), builds and tests the whole solution on every push / PR, runs the SonarQube
 analysis and quality gate on Dev pushes and on PRs to Dev, packs on push, publishes Dev/UAT packages to GitHub Packages,
 and publishes reports to `https://hassanragai.dev/BuildReports/essentials/` (slug `essentials`).
 Prod publishes to nuget.org through **trusted publishing** (OIDC): the `publish-nuget` job logs in with
