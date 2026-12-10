@@ -34,7 +34,7 @@ public class LayerResponseTests
         Assert.Multiple( () =>
         {
             Assert.That( response.IsFailure, Is.True );
-            Assert.That( response.Errors,    Is.EqualTo( new[] { CommonErrors.NotFound } ) );
+            Assert.That( response.Errors,    Is.EqualTo( new List<Error> { CommonErrors.NotFound } ) );
         } );
     }
 

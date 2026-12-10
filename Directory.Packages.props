@@ -19,5 +19,8 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <!-- checked 2026-12-02 | last release 2026-11-15 | last commit 2026-12-02 | licence MIT | verdict PASS -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <!-- checked 2026-12-10 | Mvc.Testing tracks the ASP.NET Core servicing line per TFM | licence MIT | verdict PASS -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.34" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" Condition="'$(TargetFramework)' == 'net10.0'" />
   </ItemGroup>
 </Project>

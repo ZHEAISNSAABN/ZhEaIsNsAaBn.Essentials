@@ -1,6 +1,7 @@
 # ZhEaIsNsAaBn.Essentials CI - adapted from ZhEaIsNsAaBn.Libraries.V1 (.github/workflows/ci.yml),
-# simplified for this repo: one small solution, no affected-projects diff (the whole solution
-# builds and tests on every run), no Allure, no DbSeeder performance checks.
+# simplified for this repo: one small solution, no Allure, no DbSeeder performance checks.
+# The whole solution builds and tests on every run; publishing (docs sites and package
+# pushes) skips packages whose inputs did not change (the "Changed packages" step).
 # Reports: BuildReports slug "essentials" at https://hassanragai.dev/BuildReports/essentials/
 # (bare = Prod, fallback Dev; branches /dev/, /uat/, /prod/; Prod versions /prod/<version>/).
 # Documentations: this repo builds LayerResponse's API docs + guide from its own source and
@@ -72,16 +73,87 @@ jobs:
       status: ${{ steps.status.outputs.status }}
       site: ${{ steps.site.outcome == 'success' }}
       docs: ${{ steps.docs.outcome == 'success' && steps.guides.outcome == 'success' }}
+      docs_apiresponses: ${{ steps.docs_apiresponses.outcome == 'success' }}
+      docs_exceptionhandlers: ${{ steps.docs_exceptionhandlers.outcome == 'success' }}
       sonar: ${{ steps.base.outputs.sonar }}
       package_version: ${{ steps.version.outputs.version }}
+      apiresponses_version: ${{ steps.version.outputs.apiresponses_version }}
+      exceptionhandlers_version: ${{ steps.version.outputs.exceptionhandlers_version }}
+      pack_layerresponse: ${{ steps.changes.outputs.pack_layerresponse }}
+      pack_apiresponses: ${{ steps.changes.outputs.pack_apiresponses }}
+      pack_exceptionhandlers: ${{ steps.changes.outputs.pack_exceptionhandlers }}
+      docs_layerresponse_changed: ${{ steps.changes.outputs.docs_layerresponse }}
+      docs_apiresponses_changed: ${{ steps.changes.outputs.docs_apiresponses }}
+      docs_exceptionhandlers_changed: ${{ steps.changes.outputs.docs_exceptionhandlers }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          fetch-tags: true    # Prod version guard (tags per released package version)
+          fetch-tags: true    # full history + tags (gitleaks scans history; the Prod guard checks nuget.org)
           persist-credentials: false
+
+      # Which packages this run actually changed. Build and test always cover the
+      # whole solution; publishing skips the rest: a package whose inputs did not
+      # change keeps its published docs snapshot and is not pushed again. Shared
+      # build inputs (props, SDK pin, this workflow) count as changing every
+      # package. A manual run (workflow_dispatch) republishes everything - the
+      # lever when a snapshot ever needs rebuilding without a code change.
+      # pack_<pkg>: the package content can differ (its src tree, or shared inputs).
+      # docs_<pkg>: pack inputs plus that package's DocFX site inputs (the repo
+      # guides ride on the LayerResponse site). Tests-only changes move neither:
+      # they change no package content and no docs page.
+      - name: Changed packages
+        id: changes
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          all=true
+          base=""
+          case "$EVENT_NAME" in
+            pull_request) base="$PR_BASE_SHA" ;;
+            push) base="$BEFORE_SHA" ;;
+          esac
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            all=false
+            git diff --name-only "${base}...${HEAD_SHA}" > /tmp/changed-files.txt
+          else
+            echo "No usable base commit (event: $EVENT_NAME): treating every package as changed."
+            : > /tmp/changed-files.txt
+          fi
+          changed() {
+            if [ "$all" = "true" ]; then echo true; return; fi
+            local prefix
+            for prefix in "$@"; do
+              if grep -q "^${prefix}" /tmp/changed-files.txt; then echo true; return; fi
+            done
+            echo false
+          }
+          shared=$(changed "Directory.Build.props" "Directory.Packages.props" "global.json" ".github/workflows/ci.yml")
+          pack_layerresponse=$(changed "src/Core/LayerResponse/")
+          pack_apiresponses=$(changed "src/AspNetCore/APIResponses/")
+          pack_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/")
+          docs_layerresponse=$(changed "src/Core/LayerResponse/" "docs/docfx/" "docs/AGREED_DECISIONS.md" "docs/STYLE_GUIDE.md")
+          docs_apiresponses=$(changed "src/AspNetCore/APIResponses/" "docs/docfx-apiresponses/")
+          docs_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/" "docs/docfx-exceptionhandlers/")
+          if [ "$shared" = "true" ]; then
+            pack_layerresponse=true; pack_apiresponses=true; pack_exceptionhandlers=true
+            docs_layerresponse=true; docs_apiresponses=true; docs_exceptionhandlers=true
+          fi
+          {
+            echo "pack_layerresponse=$pack_layerresponse"
+            echo "pack_apiresponses=$pack_apiresponses"
+            echo "pack_exceptionhandlers=$pack_exceptionhandlers"
+            echo "docs_layerresponse=$docs_layerresponse"
+            echo "docs_apiresponses=$docs_apiresponses"
+            echo "docs_exceptionhandlers=$docs_exceptionhandlers"
+          } >> "$GITHUB_OUTPUT"
+          echo "Changed: LayerResponse pack=$pack_layerresponse docs=$docs_layerresponse; APIResponses pack=$pack_apiresponses docs=$docs_apiresponses; ExceptionHandlers pack=$pack_exceptionhandlers docs=$docs_exceptionhandlers (shared inputs: $shared)"
 
       # Secret scanning on every change (ST-SEC-14): local hooks can be skipped
       # (--no-verify, web-UI edits), CI cannot. Pinned release, checksum verified.
@@ -138,12 +210,20 @@ jobs:
       # build fails later - the publish jobs register failed runs too. The publisher
       # derives the Prod version-snapshot branches from this version (v0-9-0 for reports,
       # v-layerresponse-0-9-0 for docs; dashes, so the Pages wildcard certificate covers both).
-      - name: Resolve package version
+      # One VersionPrefix per package. `version` stays LayerResponse's: it is the
+      # reports site's headline version (AGREED_DECISIONS section 17). The other two
+      # feed their publish-docs jobs, so each package's Prod docs snapshot carries
+      # its own version.
+      - name: Resolve package versions
         id: version
         shell: bash
         run: |
           VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj | head -1)
+          APIRESPONSES_VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/AspNetCore/APIResponses/ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj | head -1)
+          EXCEPTIONHANDLERS_VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj | head -1)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "apiresponses_version=$APIRESPONSES_VERSION" >> "$GITHUB_OUTPUT"
+          echo "exceptionhandlers_version=$EXCEPTIONHANDLERS_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Version suffix
         shell: bash
@@ -229,7 +309,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
-            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/** \
+            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/**,docs/docfx-apiresponses/templates/**,docs/docfx-exceptionhandlers/templates/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \
@@ -253,8 +333,10 @@ jobs:
       # Documentation (DocFX, docs/docfx): LayerResponse's API reference from the XML docs
       # + the package guide, themed with the UiKit Sunset theme. This is the package's own
       # site - the hub (landing + guides for all packages) lives in ZhEaIsNsAaBn.Documentations.
-      # Runs on every run, so a broken docfx.json or a missing XML doc fails the build the
-      # same way a broken test does. The site is uploaded as an artifact and published by the
+      # Runs when this package's docs inputs changed (or on a manual run), so a broken
+      # docfx.json or a missing XML doc in changed code fails the build the same way a
+      # broken test does; an unchanged package keeps its published snapshot. The site is
+      # uploaded as an artifact and published by the
       # publish-docs job on Dev, UAT and Prod runs. Built by the publisher's build-docs
       # action (docfx mode): it copies the shared Sunset template into
       # docs/docfx/templates/zheaisnsaabn (the local copy is gone - one template, in
@@ -262,7 +344,7 @@ jobs:
       # is the caller's half of that contract.
       - name: Build documentation
         id: docs
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.changes.outputs.docs_layerresponse == 'true' }}
         uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
         with:
           mode: docfx
@@ -278,7 +360,7 @@ jobs:
       # docs/docfx/index.md; the staged sources are flat, so there is no guides/ prefix
       # inside them to group under a Guides nav section.
       - name: Stage guides
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.changes.outputs.docs_layerresponse == 'true' }}
         shell: bash
         run: |
           mkdir -p artifacts/guides-src
@@ -294,7 +376,7 @@ jobs:
 
       - name: Build guides
         id: guides
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.changes.outputs.docs_layerresponse == 'true' }}
         uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
         with:
           mode: markdown
@@ -315,6 +397,49 @@ jobs:
         with:
           name: docs-site
           path: docs/docfx/_site
+          retention-days: 1
+
+      # APIResponses and ExceptionHandlers each ship their own DocFX site, built the
+      # same way and published to their own Pages projects by their publish-docs
+      # jobs below. The repo guides stay on the LayerResponse site only.
+      - name: Build documentation (APIResponses)
+        id: docs_apiresponses
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.changes.outputs.docs_apiresponses == 'true' }}
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+        with:
+          mode: docfx
+          out-dir: docs/docfx-apiresponses/_site
+          docfx-config: docs/docfx-apiresponses/docfx.json
+          template-target-dir: docs/docfx-apiresponses/templates/zheaisnsaabn
+
+      - name: Upload docs site (APIResponses)
+        if: >-
+          ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+              && steps.docs_apiresponses.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-apiresponses
+          path: docs/docfx-apiresponses/_site
+          retention-days: 1
+
+      - name: Build documentation (ExceptionHandlers)
+        id: docs_exceptionhandlers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.changes.outputs.docs_exceptionhandlers == 'true' }}
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+        with:
+          mode: docfx
+          out-dir: docs/docfx-exceptionhandlers/_site
+          docfx-config: docs/docfx-exceptionhandlers/docfx.json
+          template-target-dir: docs/docfx-exceptionhandlers/templates/zheaisnsaabn
+
+      - name: Upload docs site (ExceptionHandlers)
+        if: >-
+          ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+              && steps.docs_exceptionhandlers.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-exceptionhandlers
+          path: docs/docfx-exceptionhandlers/_site
           retention-days: 1
 
       # After a successful build, failed tests included: the analysis (and the published summary) always matches this commit.
@@ -438,9 +563,14 @@ jobs:
           path: artifacts/site
           retention-days: 1
 
+      # Every packable package in the bundle; the publish jobs push what is here.
       - name: Pack
         if: github.event_name == 'push'
-        run: dotnet pack src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj -c Release --no-build -o artifacts/packages
+        shell: bash
+        run: |
+          dotnet pack src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj -c Release --no-build -o artifacts/packages
+          dotnet pack src/AspNetCore/APIResponses/ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj -c Release --no-build -o artifacts/packages
+          dotnet pack src/AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj -c Release --no-build -o artifacts/packages
 
       # SBOM for the release (ST-DEP-10): SPDX inventory generated from this run's
       # exact package output and lock files, kept as a run artifact beside the .nupkg.
@@ -450,7 +580,7 @@ jobs:
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           dotnet tool install --tool-path artifacts/tools Microsoft.Sbom.DotNetTool --version 4.1.13
-          ./artifacts/tools/sbom-tool generate -b artifacts/packages -bc . -pn ZhEaIsNsAaBn.LayerResponse -pv "$PACKAGE_VERSION" -ps ZhEaIsNsAaBn
+          ./artifacts/tools/sbom-tool generate -b artifacts/packages -bc . -pn ZhEaIsNsAaBn.Essentials -pv "$PACKAGE_VERSION" -ps ZhEaIsNsAaBn
 
       - name: Upload SBOM
         if: github.event_name == 'push'
@@ -507,15 +637,28 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # Only packages whose inputs changed are pushed; an unchanged package keeps
+      # its previous Dev/UAT version instead of collecting a noise version with
+      # identical content. --skip-duplicate stays so re-running a run is harmless.
       - name: Push to GitHub Packages (Dev, UAT)
+        shell: bash
         env:
           NUGET_PRIVATE_FEED_URL: ${{ secrets.NUGET_PRIVATE_FEED_URL }}
           NUGET_PRIVATE_FEED_API_KEY: ${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}
-        run: >
-          dotnet nuget push "artifacts/packages/*.nupkg"
-          --source "$NUGET_PRIVATE_FEED_URL"
-          --api-key "$NUGET_PRIVATE_FEED_API_KEY"
-          --skip-duplicate
+          CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
+          CHANGED_APIRESPONSES: ${{ needs.build.outputs.pack_apiresponses }}
+          CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
+        run: |
+          push_pkg() {
+            if [ "$2" != "true" ]; then
+              echo "Skipping $1: unchanged in this run."
+              return 0
+            fi
+            dotnet nuget push "artifacts/packages/$1.*.nupkg" --source "$NUGET_PRIVATE_FEED_URL" --api-key "$NUGET_PRIVATE_FEED_API_KEY" --skip-duplicate
+          }
+          push_pkg "ZhEaIsNsAaBn.LayerResponse" "$CHANGED_LAYERRESPONSE"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$CHANGED_APIRESPONSES"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$CHANGED_EXCEPTIONHANDLERS"
 
   # Prod publishes to nuget.org via trusted publishing (OIDC - no stored API key; the policy on
   # nuget.org names this repo, this workflow file and the nuget-org environment). The environment
@@ -546,20 +689,76 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # The Prod version guard: a package whose sources changed in this release
+      # must carry a version nuget.org has never seen - otherwise the release
+      # would silently ship new content under an old version (or, with
+      # --skip-duplicate, silently ship nothing). Unchanged packages are skipped
+      # by the push below, so their already-published versions are expected.
+      # Failing here means: bump that package's VersionPrefix and re-promote.
+      # (Re-running an already-published Prod run also fails here - expected:
+      # the release is already on nuget.org.)
+      - name: Prod version guard
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.package_version }}
+          APIRESPONSES_VERSION: ${{ needs.build.outputs.apiresponses_version }}
+          EXCEPTIONHANDLERS_VERSION: ${{ needs.build.outputs.exceptionhandlers_version }}
+          CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
+          CHANGED_APIRESPONSES: ${{ needs.build.outputs.pack_apiresponses }}
+          CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
+        run: |
+          guard() {
+            if [ "$3" != "true" ]; then
+              echo "$1: unchanged in this release, skipping."
+              return 0
+            fi
+            local lower idx code
+            lower=$(echo "$1" | tr '[:upper:]' '[:lower:]')
+            idx=$(mktemp)
+            code=$(curl -sS -o "$idx" -w '%{http_code}' "https://api.nuget.org/v3-flatcontainer/${lower}/index.json") || code=000
+            case "$code" in
+              404) echo "$1 $2: not on nuget.org yet, OK to publish." ;;
+              200)
+                if grep -qF "\"$2\"" "$idx"; then
+                  echo "::error::$1 $2 is already on nuget.org, but its sources changed in this release. Bump its VersionPrefix and re-promote. (Re-running an already-published Prod run fails here too - that release is already out.)"
+                  return 1
+                fi
+                echo "$1 $2: version not yet on nuget.org, OK to publish." ;;
+              *) echo "::error::Could not check nuget.org for $1 (HTTP $code); refusing to publish blind."; return 1 ;;
+            esac
+          }
+          guard "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$CHANGED_LAYERRESPONSE"
+          guard "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$CHANGED_APIRESPONSES"
+          guard "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$CHANGED_EXCEPTIONHANDLERS"
+
       - name: NuGet login (OIDC -> temp API key)
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         id: login
         with:
           user: ${{ secrets.NUGET_USER }} # nuget.org profile name (ZhEaIsNsAaBn), NOT the email
 
+      # Only changed packages are pushed (the guard above proved their versions
+      # are new). No --skip-duplicate: a duplicate here means the guard was
+      # bypassed, and that must fail loudly, not skip silently
+      # (AGREED_DECISIONS section 17).
       - name: Push to nuget.org (Prod)
+        shell: bash
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: >
-          dotnet nuget push "artifacts/packages/*.nupkg"
-          --source https://api.nuget.org/v3/index.json
-          --api-key "$NUGET_API_KEY"
-        # No --skip-duplicate: Prod packs only the changed package, whose new version the guard checked.
+          CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
+          CHANGED_APIRESPONSES: ${{ needs.build.outputs.pack_apiresponses }}
+          CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
+        run: |
+          push_pkg() {
+            if [ "$2" != "true" ]; then
+              echo "Skipping $1: unchanged in this release."
+              return 0
+            fi
+            dotnet nuget push "artifacts/packages/$1.*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
+          }
+          push_pkg "ZhEaIsNsAaBn.LayerResponse" "$CHANGED_LAYERRESPONSE"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$CHANGED_APIRESPONSES"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$CHANGED_EXCEPTIONHANDLERS"
 
   # Reports and docs publishing, through the reusable publisher in ZhEaIsNsAaBn.BuildReports
   # (docs/PUBLISHER.md there): each publish job downloads the site artifact this build made,
@@ -599,14 +798,17 @@ jobs:
     secrets:
       cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
-  # Documentations: this repo's own API docs site (LayerResponse, API reference + guides) to
-  # its own Pages project (zheaisnsaabn-docs-layerresponse), served at
-  # https://hassanragai.dev/Documentations/Essentials/LayerResponse/ by the documentations-proxy Worker.
-  # The hub lives in ZhEaIsNsAaBn.Documentations.
+  # Documentations: one publish-docs job per package, each deploying that package's
+  # own DocFX site to its own Pages project (created by deploy-site when missing),
+  # served under https://hassanragai.dev/Documentations/Essentials/<Package>/ by the
+  # documentations-proxy Worker. The hub lives in ZhEaIsNsAaBn.Documentations.
   publish-docs:
     name: Publish docs
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    # Skipped when the package's docs inputs did not change: the published
+    # snapshot already matches this code, and registering the run would only
+    # churn the registry (a manual run republishes everything).
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_layerresponse_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -621,6 +823,58 @@ jobs:
       package: LayerResponse
       description: 'The result type for any .NET app - LayerResponse / LayerResponse<T> with coded, localizable Error records. No dependencies but .NET itself. Package: ZhEaIsNsAaBn.LayerResponse.'
       version: ${{ needs.build.outputs.package_version }}
+      status: ${{ needs.build.outputs.status }}
+      cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      kv-namespace-id: ${{ vars.CLOUDFLARE_KV_DOCS_ID }}
+      runs-on-json: '["self-hosted","home"]'
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  publish-docs-apiresponses:
+    name: Publish docs (APIResponses)
+    needs: build
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_apiresponses_changed == 'true' }}
+    permissions:
+      actions: read   # download this run's artifacts
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+    with:
+      artifact-name: docs-site-apiresponses
+      site-present: ${{ needs.build.outputs.docs_apiresponses }}
+      pages-project: zheaisnsaabn-docs-apiresponses
+      registry: docs-pkg
+      slug: apiresponses
+      repo: essentials
+      repo-name: ZhEaIsNsAaBn.Essentials
+      name: ZhEaIsNsAaBn.AspNetCore.APIResponses
+      package: APIResponses
+      description: 'LayerResponse results as HTTP responses for ASP.NET Core - one BaseResponse envelope, error-code to HTTP-status mapping and request-culture error localization. Package: ZhEaIsNsAaBn.AspNetCore.APIResponses.'
+      version: ${{ needs.build.outputs.apiresponses_version }}
+      status: ${{ needs.build.outputs.status }}
+      cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      kv-namespace-id: ${{ vars.CLOUDFLARE_KV_DOCS_ID }}
+      runs-on-json: '["self-hosted","home"]'
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  publish-docs-exceptionhandlers:
+    name: Publish docs (ExceptionHandlers)
+    needs: build
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_exceptionhandlers_changed == 'true' }}
+    permissions:
+      actions: read   # download this run's artifacts
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+    with:
+      artifact-name: docs-site-exceptionhandlers
+      site-present: ${{ needs.build.outputs.docs_exceptionhandlers }}
+      pages-project: zheaisnsaabn-docs-exceptionhandlers
+      registry: docs-pkg
+      slug: exceptionhandlers
+      repo: essentials
+      repo-name: ZhEaIsNsAaBn.Essentials
+      name: ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers
+      package: ExceptionHandlers
+      description: 'ASP.NET Core exception handlers that answer with the BaseResponse envelope - JSON, unauthorized, external-service and fallback handlers behind one fluent builder. Package: ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.'
+      version: ${{ needs.build.outputs.exceptionhandlers_version }}
       status: ${{ needs.build.outputs.status }}
       cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       kv-namespace-id: ${{ vars.CLOUDFLARE_KV_DOCS_ID }}
