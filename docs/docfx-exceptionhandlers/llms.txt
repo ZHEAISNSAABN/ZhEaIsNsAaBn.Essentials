@@ -1,0 +1,16 @@
+# ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers
+
+> ASP.NET Core IExceptionHandler set answering with the BaseResponse envelope: JSON (400), unauthorized (401), external-service (502/504) and fallback (500) handlers behind a fluent builder, problem details written in the same envelope, statuses shared with returned errors through APIResponsesSettings.
+
+## Docs
+
+- [Overview](https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/): install, quick start.
+- [Getting started](https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/getting-started.html): registration, pipeline order, the envelope.
+- [The handlers](https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/handlers.html): what each built-in catches and answers.
+- [Custom handlers](https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/custom-handlers.html): derive from BaseExceptionHandler<T>.
+- [FAQ](https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/faq.html): common questions in search phrasing.
+
+## API
+
+- [API reference](https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/api/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers/): generated from XML docs with examples.
+- [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers): package page, versions and release notes.

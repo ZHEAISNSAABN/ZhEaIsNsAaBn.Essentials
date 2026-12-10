@@ -65,7 +65,7 @@ app.MapGet( "/customers/{id:int}", ( int id, CustomerService service ) =>
 } );
 ```
 
-`ZhEaIsNsAaBn.AspNetCore.APIResponses` (planned companion) will wire this mapping and `AddErrorLocalization()` for you; the core package stays framework-free.
+`ZhEaIsNsAaBn.AspNetCore.APIResponses` wires this mapping and `AddErrorLocalization()` for you (see its docs: <https://hassanragai.dev/Documentations/Essentials/APIResponses/>); the core package stays framework-free.
 
 ### Localize errors
 
