@@ -408,6 +408,21 @@ Libraries V1 and adapted to Essentials `Error` / `CommonErrors`. Section 2's
   keeps its own `VersionPrefix` and its own publish-docs job and Pages project
   (`zheaisnsaabn-docs-apiresponses`, `zheaisnsaabn-docs-exceptionhandlers`);
   the reports headline version stays LayerResponse's; the SBOM is one
-  `ZhEaIsNsAaBn.Essentials` inventory; the Prod nuget.org push uses
-  `--skip-duplicate` so a release publishes only the packages whose version
-  moved. The repo guides stay on the LayerResponse docs site.
+  `ZhEaIsNsAaBn.Essentials` inventory. The repo guides stay on the
+  LayerResponse docs site.
+- **Unchanged packages skip publishing** (Hassan, 2026-12-10): build and test
+  always cover the whole solution, but publishing follows the diff. The CI
+  "Changed packages" step diffs the run against its base (PR base, or the
+  previous branch head on a push; a manual run counts everything as changed).
+  A package's docs site builds and publishes only when its docs inputs
+  changed (its `src/` tree or its DocFX site; the repo guides ride on the
+  LayerResponse site), and package pushes (GitHub Packages on Dev/UAT,
+  nuget.org on Prod) push only packages whose `src/` tree changed. Shared
+  build inputs (`Directory.Build.props`, `Directory.Packages.props`,
+  `global.json`, `ci.yml`) count as changing every package; tests-only
+  changes move nothing. On Prod a version guard replaces `--skip-duplicate`:
+  a changed package whose version already exists on nuget.org fails the
+  release loudly (bump its `VersionPrefix`), and the push runs without
+  `--skip-duplicate` so a duplicate can never pass silently. An unchanged
+  package keeps its published docs snapshot and its last pushed version; a
+  manual run is the lever to republish everything.
