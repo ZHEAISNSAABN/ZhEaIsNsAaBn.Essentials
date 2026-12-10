@@ -1,0 +1,59 @@
+{
+  "build": {
+    "content": [
+      {
+        "files": [
+          "api/**.yml",
+          "api/index.md"
+        ]
+      },
+      {
+        "exclude": [
+          "README.md"
+        ],
+        "files": [
+          "*.md",
+          "toc.yml"
+        ]
+      }
+    ],
+    "dest": "_site",
+    "globalMetadata": {
+      "_appLogoPath": "images/ribbon-64.png",
+      "_appTitle": "ZhEaIsNsAaBn - ExceptionHandlers",
+      "_enableSearch": true
+    },
+    "resource": [
+      {
+        "files": [
+          "images/*",
+          "llms.txt"
+        ]
+      }
+    ],
+    "sitemap": {
+      "baseUrl": "https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers"
+    },
+    "template": [
+      "default",
+      "templates/zheaisnsaabn"
+    ]
+  },
+  "metadata": [
+    {
+      "dest": "api/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers",
+      "disableGitFeatures": true,
+      "properties": {
+        "TargetFramework": "net10.0"
+      },
+      "src": [
+        {
+          "files": [
+            "AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj"
+          ],
+          "src": "../../src"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+global using System.Net;
+global using System.Text.Json;
+global using System.Text.Json.Serialization;
+global using Microsoft.AspNetCore.Diagnostics;
+global using Microsoft.AspNetCore.Hosting;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.Extensions.Hosting;
+global using Microsoft.Extensions.Logging;
+global using ZhEaIsNsAaBn.Utilities;
+global using ZhEaIsNsAaBn.AspNetCore.APIResponses;
+global using Severity = ZhEaIsNsAaBn.Utilities.Severity;

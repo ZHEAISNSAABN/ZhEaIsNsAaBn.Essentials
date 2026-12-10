@@ -10,31 +10,33 @@ Essential building blocks for any .NET app - result types, API responses, except
 Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
 
 Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) - single source of
-truth; if code and the guide disagree, the guide wins. The agreed decisions
-behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
+truth; if code and the guide disagree, the guide wins.
 
 ## Packages
 
-| Package | Contents |
-|---|---|
-| `ZhEaIsNsAaBn.LayerResponse` | `LayerResponse` / `LayerResponse<T>` result type with coded, localizable `Error` records |
+| Package | Contents | Docs |
+|---|---|---|
+| `ZhEaIsNsAaBn.LayerResponse` | `LayerResponse` / `LayerResponse<T>` result type with coded, localizable `Error` records | <https://hassanragai.dev/Documentations/Essentials/LayerResponse/> |
+| `ZhEaIsNsAaBn.AspNetCore.APIResponses` | `LayerResponse` results as HTTP responses: `BaseResponse` envelope, status mapping, error localization | <https://hassanragai.dev/Documentations/Essentials/APIResponses/> |
+| `ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers` | Exception handlers answering with the `BaseResponse` envelope, fluent builder, problem details in the same shape | <https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/> |
 
-Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` - docs: <https://hassanragai.dev/Documentations/Essentials/LayerResponse/>
+Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` (likewise for the other two).
 
-More packages move here from `ZhEaIsNsAaBn.Libraries.V1` as they are ready: `APIResponses`, `ExceptionHandlers`, `OpenAPI.Basics`, `Serilog.BasicLog`.
+Parked for now: `OpenAPI.Basics`, `Serilog.BasicLog`, the FluentValidation handler and the EFCore exception-handler variant.
 
 ## Status
 
-`LayerResponse` 0.9.0 is the first package, moved from Libraries V1. `LayerResponseAsync` /
+`LayerResponse` 0.9.0 is published on nuget.org (2026-12-10). `APIResponses` and
+`ExceptionHandlers` 0.9.0 follow in the same bundle. `LayerResponseAsync` /
 `LayerResponseAsync<T>` (paused state) were removed for now - deferred, not in 0.9.0.
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| `docs/` | `STYLE_GUIDE.md`, `AGREED_DECISIONS.md` |
+| `docs/` | `STYLE_GUIDE.md` and the DocFX sites |
 | `src/Core/` | Shared result types, usable in any .NET app (library, console, MAUI, web) |
-| `src/AspNetCore/` | ASP.NET Core packages (planned) |
+| `src/AspNetCore/` | ASP.NET Core packages (`APIResponses`, `ExceptionHandlers`) |
 | `src/Serilog/` | Serilog packages (planned) |
 | `tests/<Folder>/` | Test projects, same folders as `src/` |
 
@@ -91,19 +93,21 @@ Published from every Dev, UAT and Prod run to <https://hassanragai.dev/BuildRepo
 
 ## Documentations
 
-LayerResponse's API reference and guide, built by this repo from its own source, at
-<https://hassanragai.dev/Documentations/Essentials/LayerResponse/> (bare = Prod; branches `/dev/`,
+Each package's API reference and guide, built by this repo from its own source, at
+<https://hassanragai.dev/Documentations/Essentials/> (bare = Prod; branches `/dev/`,
 `/uat/`, `/prod/`; Prod versions `/prod/<version>/`, e.g. `0.9.0`).
 
-Generated with [DocFX](https://dotnet.github.io/docfx/) (`docs/docfx/`, `docfx.json` - metadata
+Generated with [DocFX](https://dotnet.github.io/docfx/) (one site per package:
+`docs/docfx/`, `docs/docfx-apiresponses/`, `docs/docfx-exceptionhandlers/` - metadata
 from this repo's own source, `TargetFramework` net10.0), themed with the UiKit Sunset theme
-(`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds the site on every run
-(a broken `docfx.json` or a missing XML doc fails the build) and deploys it from Dev, UAT
-and Prod runs to the Cloudflare Pages project `zheaisnsaabn-docs-layerresponse`. The hub
+(`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds every site on every run
+(a broken `docfx.json` or a missing XML doc fails the build) and deploys each from Dev, UAT
+and Prod runs to its own Cloudflare Pages project (`zheaisnsaabn-docs-layerresponse`,
+`zheaisnsaabn-docs-apiresponses`, `zheaisnsaabn-docs-exceptionhandlers`). The hub
 (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
 The `hassanragai.dev/Documentations/*` route on the `documentations-proxy` Worker exists
-(verified 2026-11-28) - the docs site serves at <https://hassanragai.dev/Documentations/Essentials/LayerResponse/>.
+(verified 2026-11-28) - the docs sites serve under <https://hassanragai.dev/Documentations/Essentials/>.
 
 ## Repo settings
 

@@ -1,0 +1,14 @@
+- name: Overview
+  href: index.md
+- name: Getting started
+  href: getting-started.md
+- name: The handlers
+  href: handlers.md
+- name: Custom handlers
+  href: custom-handlers.md
+- name: FAQ
+  href: faq.md
+- name: API Reference
+  href: api/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers/toc.yml
+- name: All documentations
+  href: https://hassanragai.dev/Documentations/
