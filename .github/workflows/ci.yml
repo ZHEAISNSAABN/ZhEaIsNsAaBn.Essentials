@@ -116,7 +116,12 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           bash scripts/install-tools.sh
-          bash scripts/zh.sh check --skip metrics,health
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SONAR_TOKEN unavailable (Dependabot run): skipping drift"
+            bash scripts/zh.sh check --skip metrics,health,drift
+          else
+            bash scripts/zh.sh check --skip metrics,health
+          fi
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
