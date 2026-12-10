@@ -7,16 +7,16 @@
 
   <ItemGroup Label="Build">
     <!-- checked 2026-12-02 | last release 2026-11-10 | last commit 2026-11-30 | licence MIT | verdict WARN -->
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.403" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">
     <!-- checked 2026-12-02 | last release 2026-09-27 | last commit 2026-11-29 | licence MIT | verdict PASS -->
-    <PackageVersion Include="NUnit" Version="4.3.2" />
+    <PackageVersion Include="NUnit" Version="5.0.0" />
     <!-- checked 2026-12-02 | last release 2026-10-09 | last commit 2026-11-30 | licence MIT | verdict WARN -->
     <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
     <!-- checked 2026-12-02 | last release 2026-11-11 | last commit 2026-11-25 | licence MIT | verdict PASS -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <!-- checked 2026-12-02 | last release 2026-11-15 | last commit 2026-12-02 | licence MIT | verdict PASS -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
   </ItemGroup>

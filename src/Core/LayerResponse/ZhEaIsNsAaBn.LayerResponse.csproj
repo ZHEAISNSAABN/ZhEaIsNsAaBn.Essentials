@@ -14,7 +14,7 @@
     <Title>LayerResponse - Result pattern with localized errors for .NET</Title>
     <Description>Result pattern for .NET: return success or coded, localizable errors for expected failures instead of throwing exceptions. Includes Error records with severity and arguments, JSON round-tripping, trim/AOT support, and zero dependencies.</Description>
     <PackageTags>dotnet;csharp;result;result-pattern;result-type;error-handling;errors;failure;railway-oriented-programming;rop;functional;api-responses;localization;i18n;localized-errors;arabic;clean-architecture;ddd;no-exceptions;trim;aot;zheaisnsaabn</PackageTags>
-    <PackageProjectUrl>https://hassanragai.dev/Documentations/LayerResponse/</PackageProjectUrl>
+    <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/LayerResponse/</PackageProjectUrl>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReleaseNotes>First public release: LayerResponse result types, coded localizable errors with built-in English, Arabic, German, Spanish, French and Portuguese CommonErrors texts, JSON round-tripping, and trim/AOT support.</PackageReleaseNotes>
     <NeutralLanguage>en</NeutralLanguage>
