@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.9.1
+Documentation-only patch: the package README now points at the published `ZhEaIsNsAaBn.AspNetCore.APIResponses` companion (it previously described the companion as planned). No code or API changes.
+
+## 0.9.0
 First release. Targets `net8.0` and `net10.0`.
 
 ### Added
