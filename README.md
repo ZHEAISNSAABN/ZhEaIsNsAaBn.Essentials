@@ -30,6 +30,16 @@ Parked for now: `OpenAPI.Basics`, `Serilog.BasicLog`, the FluentValidation handl
 `ExceptionHandlers` 0.9.0 follow in the same bundle. `LayerResponseAsync` /
 `LayerResponseAsync<T>` (paused state) were removed for now - deferred, not in 0.9.0.
 
+## History
+
+Essentials is the current form of a library line that has been evolving since 2020. The design did not start here — it was corrected into this shape over six years of production use, and the earlier generations are public so the path is visible:
+
+- **2020 — [ZhEaIsNsAaBn.Exceptions](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Exceptions)** ([2020 history](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Exceptions/tree/history/azure-devops)): the first draft — a hierarchical error taxonomy, chain-of-responsibility exception handlers, and `Try`/`Return<T>`, the original result wrapper that LayerResponse descends from. Alongside it, **[AutoMap](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.AutoMap)**, **[Cache](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Cache)** and **[EFChangeNotification](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.EFChangeNotification)** (SQL Service Broker change push) were built for a real-time market-data system.
+- **2021 — [ZhEaIsNsAaBn.Extensions](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Extensions)** ([2021 history](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Extensions/tree/history/azure-devops-2021)): the umbrella generation that unified those libraries and carried their fixes.
+- **2026 — ZhEaIsNsAaBn.Libraries.V1**: the mature bundle — LayerResponse, APIResponses, ExceptionHandlers, an EF Core data stack, and a 700+-test suite its CI ran on the home runner. Essentials re-cuts its web core with the defects that generation exposed designed out: immutable error lists, no implicit result extraction, cancellation always propagates, errors carry codes and safe messages only.
+
+The old repositories are archived as-is, defects included — they are the record of how the current design earned its shape.
+
 ## Layout
 
 | Folder | Contents |
@@ -100,8 +110,9 @@ Each package's API reference and guide, built by this repo from its own source, 
 Generated with [DocFX](https://dotnet.github.io/docfx/) (one site per package:
 `docs/docfx/`, `docs/docfx-apiresponses/`, `docs/docfx-exceptionhandlers/` - metadata
 from this repo's own source, `TargetFramework` net10.0), themed with the UiKit Sunset theme
-(`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds every site on every run
-(a broken `docfx.json` or a missing XML doc fails the build) and deploys each from Dev, UAT
+(`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds each site when that
+package's docs inputs changed (a broken `docfx.json` or a missing XML doc in changed code
+fails the build; unchanged packages keep their published snapshot) and deploys each from Dev, UAT
 and Prod runs to its own Cloudflare Pages project (`zheaisnsaabn-docs-layerresponse`,
 `zheaisnsaabn-docs-apiresponses`, `zheaisnsaabn-docs-exceptionhandlers`). The hub
 (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
@@ -118,10 +129,7 @@ Set on the repo (same pattern as Libraries / Sql) - all verified by the first De
   `NUGET_USER` (the nuget.org profile name, for trusted publishing on Prod)
 - **Environment `reports`** (deployment branches: `Dev`, `UAT`, `Prod`): secret `CLOUDFLARE_API_TOKEN`
 - **nuget.org trusted publishing policy** (account `ZhEaIsNsAaBn` -> Trusted Publishing): repository
-  owner `ZHEAISNSAABN`, repository `ZhEaIsNsAaBn.Essentials`, workflow file `ci.yml`. This repo is
-  private, so a new policy is temporarily active for 7 days until the first publish - create it right
-  before a Prod release.
+  owner `ZHEAISNSAABN`, repository `ZhEaIsNsAaBn.Essentials`, workflow file `ci.yml`, environment
+  `nuget-org`. Permanently active since the first Prod publish (2026-12-10).
 
-Still open: the `NUGET_USER` secret and the nuget.org policy above (both needed before the first
-Prod run), and widening the `reports` environment's deployment branches to UAT + Prod if not done yet.
 The `hassanragai.dev/Documentations/*` Worker route exists (verified 2026-11-28).
