@@ -364,3 +364,9 @@ legacy flat `/Documentations/LayerResponse/...` URLs. `PackageProjectUrl`, the
 READMEs, `llms.txt`, the DocFX base URL and the branch switcher all use the
 repo-first URL. Decided before the first publish so no published nuspec carries
 the flat URL.
+
+
+## 16. Dependabot runs and the zh drift check (2026-12-10)
+
+- GitHub withholds repository secrets from Dependabot-triggered workflows, so `SONAR_TOKEN` is empty on Dependabot PRs and `zh drift` fails with HTTP 401 against the SonarQube quality-profile API. The zh CI step now skips `drift` when `SONAR_TOKEN` is empty and says so in the log; every other check still runs.
+- Full gate on Dependabot PRs (drift + SonarQube analysis) needs `SONAR_TOKEN` added as a Dependabot secret (Settings > Secrets and variables > Dependabot). Until then, Dependabot PRs verify build/test/pack and the non-Sonar zh checks; the ruleset's SonarQube check needs the secret (or an admin bypass) to go green.
