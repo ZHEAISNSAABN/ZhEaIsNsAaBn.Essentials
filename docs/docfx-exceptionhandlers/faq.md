@@ -27,3 +27,7 @@ Yes, when `AddErrorLocalization()` is registered and `UseErrorLocalization()` ru
 ## Where are the FluentValidation and database handlers?
 
 Parked. Validation failures are ordinary errors in this bundle (`BaseResponse.FromValidation`), and the EFCore database handler returns when the infrastructure packages join Essentials. Log EventIds 2 and 3 stay reserved for them.
+
+## What happens when the client disconnects mid-request?
+
+Nothing here: a client-aborted request never reaches these handlers — the exception middleware answers 499 itself. The `GatewayTimeout` handler is for the other direction: your code waiting on an external service that timed out.
