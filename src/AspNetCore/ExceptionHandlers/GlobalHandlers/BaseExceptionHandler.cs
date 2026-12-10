@@ -62,9 +62,7 @@ public abstract class BaseExceptionHandler< T >
 
         var status = (int) Settings.StatusFor( errors );
 
-        var response = new BaseResponse { Status = status, Errors = [ ..errors ] };
-        response.TraceId = GetTraceId( httpContext );
-        response.TransId = GetTransId( httpContext );
+        var response = new BaseResponse { Status = status, Errors = [ ..errors ], TraceId = GetTraceId( httpContext ), TransId = GetTransId( httpContext ) };
 
 
         httpContext.Response.StatusCode  = status;
