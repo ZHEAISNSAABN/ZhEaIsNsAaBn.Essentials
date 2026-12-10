@@ -55,6 +55,10 @@ env:
   # becomes the public URL).
   SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL_LAN || vars.SONAR_HOST_URL }}
   SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+  # Dependabot-triggered runs get no repository secrets; the Sonar steps below skip
+  # cleanly then (build/test/pack still verify). Add SONAR_TOKEN as a Dependabot
+  # secret to restore Sonar analysis on Dependabot PRs (AGREED_DECISIONS section 16).
+  SONAR_TOKEN_PRESENT: ${{ secrets.SONAR_TOKEN != '' }}
 
 jobs:
   build:
@@ -116,7 +120,12 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           bash scripts/install-tools.sh
-          bash scripts/zh.sh check --skip metrics,health
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SONAR_TOKEN unavailable (Dependabot run): skipping drift"
+            bash scripts/zh.sh check --skip metrics,health,drift
+          else
+            bash scripts/zh.sh check --skip metrics,health
+          fi
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -188,7 +197,7 @@ jobs:
       # in C#: open work is tracked as GitHub issues.
       - name: SonarQube begin
         id: sonar
-        if: steps.base.outputs.sonar == 'true'
+        if: env.SONAR_TOKEN_PRESENT == 'true' && steps.base.outputs.sonar == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           # The PR expressions as environment variables, NOT interpolated into the run
@@ -312,7 +321,7 @@ jobs:
       # Failing tests fail the job anyway; a red gate fails it here.
       - name: SonarQube end (quality gate)
         id: sonar_end
-        if: ${{ !cancelled() && steps.sonar.outcome == 'success' && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && env.SONAR_TOKEN_PRESENT == 'true' && steps.sonar.outcome == 'success' && steps.build.outcome == 'success' }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet sonarscanner end -d:sonar.token="${SONAR_TOKEN}"
