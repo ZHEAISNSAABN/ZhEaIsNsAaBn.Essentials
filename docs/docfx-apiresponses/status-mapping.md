@@ -14,7 +14,7 @@ Codes and categories ignore case.
 
 | Code | Status |
 |---|---|
-| `ValidationFailed`, `InvalidJson` | 400 |
+| `ValidationFailed` | 400 |
 | `Unauthorized`, `UnAuthorized` | 401 |
 | `Forbidden` | 403 |
 | `NotFound` | 404 |

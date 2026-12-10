@@ -394,8 +394,9 @@ Libraries V1 and adapted to Essentials `Error` / `CommonErrors`. Section 2's
   and 3 (database) stay reserved for the parked handlers.
 - **Status mapping:** `APIResponsesSettings` maps the first real error: app
   `MapCode`, then an `HttpStatusError`'s `Status` argument, then default codes
-  (the eight `CommonErrors` codes plus `InvalidJson`, `BadGateway`,
-  `GatewayTimeout` and the V1 database codes), then `MapCategory` / default
+  (the eight `CommonErrors` codes plus `BadGateway`, `GatewayTimeout` and the
+  V1 database codes; `InvalidJson` rides the `Validation` category so a
+  category override can move it), then `MapCategory` / default
   categories, then `Fallback` 400. Returned errors and exception handlers share
   the one mapping.
 - **Texts:** each package ships its own `.resx` texts in en/ar/de/es/fr/pt

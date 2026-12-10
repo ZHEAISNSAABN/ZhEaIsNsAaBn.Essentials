@@ -10,7 +10,7 @@ namespace ZhEaIsNsAaBn.AspNetCore.APIResponses;
 /// Register with <c>services.AddAPIResponses( s =&gt; ... )</c>; without it the defaults apply.
 /// </summary>
 /// <remarks>
-/// Defaults - codes: <c>ValidationFailed</c> / <c>InvalidJson</c> 400, <c>Unauthorized</c> / <c>UnAuthorized</c> 401, <c>Forbidden</c> 403,
+/// Defaults - codes: <c>ValidationFailed</c> 400, <c>Unauthorized</c> / <c>UnAuthorized</c> 401, <c>Forbidden</c> 403,
 /// <c>NotFound</c> 404, <c>Conflict</c> / <c>UniqueConstraintViolation</c> / <c>UniqueConstraint</c> / <c>ConcurrencyException</c> 409,
 /// <c>OperationHasBeenCanceled</c> 499, <c>Unknown</c> / <c>Undocumented</c> 500, <c>BadGateway</c> 502, <c>Unavailable</c> 503,
 /// <c>GatewayTimeout</c> 504. An <c>HttpStatusError</c> error answers with the status in its <c>Status</c> argument.
@@ -28,7 +28,6 @@ public sealed class APIResponsesSettings
     private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCodes = new Dictionary<string, HttpStatusCode>
                                                                                          {
                                                                                              [ "ValidationFailed" ]          = HttpStatusCode.BadRequest,
-                                                                                             [ "InvalidJson" ]               = HttpStatusCode.BadRequest,
                                                                                              [ "Unauthorized" ]              = HttpStatusCode.Unauthorized,
                                                                                              [ "UnAuthorized" ]              = HttpStatusCode.Unauthorized,
                                                                                              [ "Forbidden" ]                 = HttpStatusCode.Forbidden,

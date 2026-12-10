@@ -68,10 +68,11 @@ public class StatusMappingTests
     [ Test ]
     public void Defaults_UseTheFirstRealError()
     {
-        var response = (BaseResponse) LayerResponse.Failure( [ Error.None, new Error( "NotFound", "General", "x", Severity.Medium ), new Error( "Invalid", "Validation", "x", Severity.Medium ) ] );
+        // LayerResponse.Failure rejects Error.None entries, so the skip is exercised on StatusFor directly.
+        var status = new APIResponsesSettings().StatusFor( [ Error.None, new Error( "NotFound", "General", "x", Severity.Medium ), new Error( "Invalid", "Validation", "x", Severity.Medium ) ] );
 
 
-        Assert.That( response.Status, Is.EqualTo( 404 ) );
+        Assert.That( status, Is.EqualTo( HttpStatusCode.NotFound ) );
     }
 
     [ Test ]

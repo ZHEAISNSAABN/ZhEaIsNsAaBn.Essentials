@@ -60,7 +60,7 @@ return BaseResponse.FromValidation(errors).ToAPI(HttpContext);   // 400; 200 whe
 
 1. Your `MapCode` mapping for `Error.Code`.
 2. An `HttpStatusError` error answers with the status in its `Status` argument.
-3. Default codes: `ValidationFailed`/`InvalidJson` 400, `Unauthorized`/`UnAuthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict`/`UniqueConstraintViolation`/`UniqueConstraint`/`ConcurrencyException` 409, `OperationHasBeenCanceled` 499, `Unknown`/`Undocumented` 500, `BadGateway` 502, `Unavailable` 503, `GatewayTimeout` 504.
+3. Default codes: `ValidationFailed` 400, `Unauthorized`/`UnAuthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict`/`UniqueConstraintViolation`/`UniqueConstraint`/`ConcurrencyException` 409, `OperationHasBeenCanceled` 499, `Unknown`/`Undocumented` 500, `BadGateway` 502, `Unavailable` 503, `GatewayTimeout` 504.
 4. Your `MapCategory` mapping for `Error.Type`, then default categories: `Validation`/`Business` 400, `Security` 403, `Conflict` 409, `ExternalService` 502, `Availability` 503, `DatabaseError`/`Unknown`/`Exception` 500.
 5. `Fallback` (default 400).
 
