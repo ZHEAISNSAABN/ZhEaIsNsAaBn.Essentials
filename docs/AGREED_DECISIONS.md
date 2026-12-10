@@ -370,3 +370,43 @@ the flat URL.
 
 - GitHub withholds repository secrets from Dependabot-triggered workflows, so `SONAR_TOKEN` is empty on Dependabot PRs and `zh drift` fails with HTTP 401 against the SonarQube quality-profile API. The zh CI step now skips `drift` when `SONAR_TOKEN` is empty and says so in the log; every other check still runs.
 - Full gate on Dependabot PRs (drift + SonarQube analysis) needs `SONAR_TOKEN` added as a Dependabot secret (Settings > Secrets and variables > Dependabot). Until then, Dependabot PRs verify build/test/pack and the non-Sonar zh checks; the ruleset's SonarQube check needs the secret (or an admin bypass) to go green.
+
+## 17. APIResponses + ExceptionHandlers (2026-12-10, from Hassan)
+
+`ZhEaIsNsAaBn.AspNetCore.APIResponses` and
+`ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers` join the bundle at 0.9.0, ported from
+Libraries V1 and adapted to Essentials `Error` / `CommonErrors`. Section 2's
+"later, as a set" is now done for these two.
+
+- **Scope (Hassan, 2026-12-10):** no FluentValidation for now ("we don't need it
+  for now"); no EFCore exception-handler variant until the infrastructure (Data)
+  packages are published, then it comes back; old Swagger is dropped - only
+  OpenAPI will be supported, and `OpenAPI.Basics` is parked for now ("maybe in
+  the future"); `Serilog.BasicLog` (log basics) is parked for now. Section 2's
+  "Swagger folded in" for APIResponses is clarified: the V1 Swagger example
+  helpers do not move into APIResponses; OpenAPI support, when it comes, is
+  `OpenAPI.Basics` on `Microsoft.OpenApi`, not Swashbuckle.
+- **Validation:** the V1 `ValidationResponses` types stay out (section 2).
+  Validation failures are ordinary errors (code = field name or
+  `ValidationFailed`, category `Validation`); `BaseResponse.FromValidation`
+  answers 400 with the errors, 200 without. No FluentValidation dependency and
+  no validation exception handler in this release; log EventIds 2 (validation)
+  and 3 (database) stay reserved for the parked handlers.
+- **Status mapping:** `APIResponsesSettings` maps the first real error: app
+  `MapCode`, then an `HttpStatusError`'s `Status` argument, then default codes
+  (the eight `CommonErrors` codes plus `InvalidJson`, `BadGateway`,
+  `GatewayTimeout` and the V1 database codes), then `MapCategory` / default
+  categories, then `Fallback` 400. Returned errors and exception handlers share
+  the one mapping.
+- **Texts:** each package ships its own `.resx` texts in en/ar/de/es/fr/pt
+  (APIResponses: `HttpStatusError`; ExceptionHandlers: `InvalidJson`,
+  `BadGateway`, `GatewayTimeout`), asked after app sources. Arabic reuses the
+  V1 strings and needs Hassan's approval before a Prod promotion, like
+  LayerResponse's; de/es/fr/pt are drafts until native review.
+- **Multi-package CI:** Pack packs every packable `src/` project; each package
+  keeps its own `VersionPrefix` and its own publish-docs job and Pages project
+  (`zheaisnsaabn-docs-apiresponses`, `zheaisnsaabn-docs-exceptionhandlers`);
+  the reports headline version stays LayerResponse's; the SBOM is one
+  `ZhEaIsNsAaBn.Essentials` inventory; the Prod nuget.org push uses
+  `--skip-duplicate` so a release publishes only the packages whose version
+  moved. The repo guides stay on the LayerResponse docs site.

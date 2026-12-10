@@ -1,0 +1,16 @@
+# ZhEaIsNsAaBn.AspNetCore.APIResponses
+
+> LayerResponse results as HTTP responses for ASP.NET Core: one BaseResponse envelope (status, coded errors, trace/transaction ids), error-code and category to HTTP-status mapping, and per-request error localization with built-in texts in English, Arabic, German, Spanish, French and Portuguese.
+
+## Docs
+
+- [Overview](https://hassanragai.dev/Documentations/Essentials/APIResponses/): install, quick start.
+- [Getting started](https://hassanragai.dev/Documentations/Essentials/APIResponses/getting-started.html): convert results, return the envelope, validation errors.
+- [Status mapping](https://hassanragai.dev/Documentations/Essentials/APIResponses/status-mapping.html): codes, categories, fallback, overrides.
+- [Localization](https://hassanragai.dev/Documentations/Essentials/APIResponses/localization.html): request cultures, .resx sources, Content-Language.
+- [FAQ](https://hassanragai.dev/Documentations/Essentials/APIResponses/faq.html): common questions in search phrasing.
+
+## API
+
+- [API reference](https://hassanragai.dev/Documentations/Essentials/APIResponses/api/ZhEaIsNsAaBn.AspNetCore.APIResponses/): generated from XML docs with examples.
+- [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.AspNetCore.APIResponses): package page, versions and release notes.
