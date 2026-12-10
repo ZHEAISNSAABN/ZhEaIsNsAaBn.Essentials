@@ -82,6 +82,10 @@ jobs:
       pack_layerresponse: ${{ steps.changes.outputs.pack_layerresponse }}
       pack_apiresponses: ${{ steps.changes.outputs.pack_apiresponses }}
       pack_exceptionhandlers: ${{ steps.changes.outputs.pack_exceptionhandlers }}
+      content_layerresponse: ${{ steps.changes.outputs.content_layerresponse }}
+      content_apiresponses: ${{ steps.changes.outputs.content_apiresponses }}
+      content_exceptionhandlers: ${{ steps.changes.outputs.content_exceptionhandlers }}
+      version_suffix: ${{ steps.suffix.outputs.suffix }}
       docs_layerresponse_changed: ${{ steps.changes.outputs.docs_layerresponse }}
       docs_apiresponses_changed: ${{ steps.changes.outputs.docs_apiresponses }}
       docs_exceptionhandlers_changed: ${{ steps.changes.outputs.docs_exceptionhandlers }}
@@ -135,6 +139,7 @@ jobs:
             echo false
           }
           shared=$(changed "Directory.Build.props" "Directory.Packages.props" "global.json" ".github/workflows/ci.yml")
+          shared_content=$(changed "Directory.Build.props" "Directory.Packages.props" "global.json")
           pack_layerresponse=$(changed "src/Core/LayerResponse/")
           pack_apiresponses=$(changed "src/AspNetCore/APIResponses/")
           pack_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/")
@@ -145,15 +150,29 @@ jobs:
             pack_layerresponse=true; pack_apiresponses=true; pack_exceptionhandlers=true
             docs_layerresponse=true; docs_apiresponses=true; docs_exceptionhandlers=true
           fi
+          # content_<pkg>: inputs that change the .nupkg itself (src tree or shared
+          # build inputs). ci.yml is excluded on purpose: editing the workflow does
+          # not change package content, so it must not trip the Prod version guard.
+          content_layerresponse=$pack_layerresponse
+          content_apiresponses=$pack_apiresponses
+          content_exceptionhandlers=$pack_exceptionhandlers
+          if [ "$shared" = "true" ] && [ "$shared_content" != "true" ]; then
+            content_layerresponse=$(changed "src/Core/LayerResponse/")
+            content_apiresponses=$(changed "src/AspNetCore/APIResponses/")
+            content_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/")
+          fi
           {
             echo "pack_layerresponse=$pack_layerresponse"
             echo "pack_apiresponses=$pack_apiresponses"
             echo "pack_exceptionhandlers=$pack_exceptionhandlers"
+            echo "content_layerresponse=$content_layerresponse"
+            echo "content_apiresponses=$content_apiresponses"
+            echo "content_exceptionhandlers=$content_exceptionhandlers"
             echo "docs_layerresponse=$docs_layerresponse"
             echo "docs_apiresponses=$docs_apiresponses"
             echo "docs_exceptionhandlers=$docs_exceptionhandlers"
           } >> "$GITHUB_OUTPUT"
-          echo "Changed: LayerResponse pack=$pack_layerresponse docs=$docs_layerresponse; APIResponses pack=$pack_apiresponses docs=$docs_apiresponses; ExceptionHandlers pack=$pack_exceptionhandlers docs=$docs_exceptionhandlers (shared inputs: $shared)"
+          echo "Changed: LayerResponse pack=$pack_layerresponse docs=$docs_layerresponse; APIResponses pack=$pack_apiresponses docs=$docs_apiresponses; ExceptionHandlers pack=$pack_exceptionhandlers docs=$docs_exceptionhandlers (shared inputs: $shared, shared content inputs: $shared_content)"
 
       # Secret scanning on every change (ST-SEC-14): local hooks can be skipped
       # (--no-verify, web-UI edits), CI cannot. Pinned release, checksum verified.
@@ -226,6 +245,7 @@ jobs:
           echo "exceptionhandlers_version=$EXCEPTIONHANDLERS_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Version suffix
+        id: suffix
         shell: bash
         run: |
           case "${GITHUB_REF_NAME}" in
@@ -235,6 +255,7 @@ jobs:
           esac
           # An environment variable, not -p:, so nested dotnet calls see the same version.
           echo "VersionSuffix=${suffix}" >> "$GITHUB_ENV"
+          echo "suffix=${suffix}" >> "$GITHUB_OUTPUT"
           echo "Version suffix: '${suffix}'"
 
       - name: Base commit
@@ -563,10 +584,14 @@ jobs:
           retention-days: 1
 
       # Every packable package in the bundle; the publish jobs push what is here.
+      # The output dir is wiped first: this is a self-hosted runner, so the
+      # workspace persists across runs and a stale .nupkg from an earlier run
+      # (e.g. a UAT rc build) would otherwise ride into this run's artifact.
       - name: Pack
         if: github.event_name == 'push'
         shell: bash
         run: |
+          rm -rf artifacts/packages
           dotnet pack src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj -c Release --no-build -o artifacts/packages
           dotnet pack src/AspNetCore/APIResponses/ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj -c Release --no-build -o artifacts/packages
           dotnet pack src/AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj -c Release --no-build -o artifacts/packages
@@ -642,6 +667,10 @@ jobs:
       - name: Push to GitHub Packages (Dev, UAT)
         shell: bash
         env:
+          VERSION: ${{ needs.build.outputs.package_version }}
+          APIRESPONSES_VERSION: ${{ needs.build.outputs.apiresponses_version }}
+          EXCEPTIONHANDLERS_VERSION: ${{ needs.build.outputs.exceptionhandlers_version }}
+          VERSION_SUFFIX: ${{ needs.build.outputs.version_suffix }}
           NUGET_PRIVATE_FEED_URL: ${{ secrets.NUGET_PRIVATE_FEED_URL }}
           NUGET_PRIVATE_FEED_API_KEY: ${{ secrets.NUGET_PRIVATE_FEED_API_KEY }}
           CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
@@ -649,15 +678,17 @@ jobs:
           CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
         run: |
           push_pkg() {
-            if [ "$2" != "true" ]; then
+            if [ "$3" != "true" ]; then
               echo "Skipping $1: unchanged in this run."
               return 0
             fi
-            dotnet nuget push "artifacts/packages/$1.*.nupkg" --source "$NUGET_PRIVATE_FEED_URL" --api-key "$NUGET_PRIVATE_FEED_API_KEY" --skip-duplicate
+            local full="$2"
+            if [ -n "$VERSION_SUFFIX" ]; then full="$2-$VERSION_SUFFIX"; fi
+            dotnet nuget push "artifacts/packages/$1.$full.nupkg" --source "$NUGET_PRIVATE_FEED_URL" --api-key "$NUGET_PRIVATE_FEED_API_KEY" --skip-duplicate
           }
-          push_pkg "ZhEaIsNsAaBn.LayerResponse" "$CHANGED_LAYERRESPONSE"
-          push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$CHANGED_APIRESPONSES"
-          push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$CHANGED_EXCEPTIONHANDLERS"
+          push_pkg "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$CHANGED_LAYERRESPONSE"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$CHANGED_APIRESPONSES"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$CHANGED_EXCEPTIONHANDLERS"
 
   # Prod publishes to nuget.org via trusted publishing (OIDC - no stored API key; the policy on
   # nuget.org names this repo, this workflow file and the nuget-org environment). The environment
@@ -688,47 +719,56 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # The Prod version guard: a package whose sources changed in this release
-      # must carry a version nuget.org has never seen - otherwise the release
-      # would silently ship new content under an old version (or, with
-      # --skip-duplicate, silently ship nothing). Unchanged packages are skipped
-      # by the push below, so their already-published versions are expected.
-      # Failing here means: bump that package's VersionPrefix and re-promote.
-      # (Re-running an already-published Prod run also fails here - expected:
-      # the release is already on nuget.org.)
-      - name: Prod version guard
+      # Decide the Prod publish set from nuget.org itself, not from the diff
+      # alone. A package publishes when its exact version is missing on
+      # nuget.org - even if its sources did not change in this run. That is
+      # what makes a failed publish self-healing: if an earlier Prod run
+      # packed a version but never pushed it (guard failure, cancelled
+      # approval), the next Prod run still ships it instead of skipping it
+      # as "unchanged" forever. The guard half stays: a version that IS on
+      # nuget.org while its content inputs changed in this release fails the
+      # job - bump that package's VersionPrefix and re-promote. Content
+      # inputs exclude ci.yml (a workflow edit does not change the .nupkg).
+      # Re-running an already-published Prod run is a no-op success here:
+      # every version is present and unchanged, so nothing publishes.
+      - name: Decide Prod publish set
+        id: decide
         shell: bash
         env:
           VERSION: ${{ needs.build.outputs.package_version }}
           APIRESPONSES_VERSION: ${{ needs.build.outputs.apiresponses_version }}
           EXCEPTIONHANDLERS_VERSION: ${{ needs.build.outputs.exceptionhandlers_version }}
-          CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
-          CHANGED_APIRESPONSES: ${{ needs.build.outputs.pack_apiresponses }}
-          CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
+          CONTENT_LAYERRESPONSE: ${{ needs.build.outputs.content_layerresponse }}
+          CONTENT_APIRESPONSES: ${{ needs.build.outputs.content_apiresponses }}
+          CONTENT_EXCEPTIONHANDLERS: ${{ needs.build.outputs.content_exceptionhandlers }}
         run: |
-          guard() {
-            if [ "$3" != "true" ]; then
-              echo "$1: unchanged in this release, skipping."
-              return 0
-            fi
+          decide() {
             local lower idx code
             lower=$(echo "$1" | tr '[:upper:]' '[:lower:]')
             idx=$(mktemp)
             code=$(curl -sS -o "$idx" -w '%{http_code}' "https://api.nuget.org/v3-flatcontainer/${lower}/index.json") || code=000
             case "$code" in
-              404) echo "$1 $2: not on nuget.org yet, OK to publish." ;;
+              404)
+                echo "$1 $2: not on nuget.org yet - publishing."
+                echo "publish_$4=true" >> "$GITHUB_OUTPUT" ;;
               200)
                 if grep -qF "\"$2\"" "$idx"; then
-                  echo "::error::$1 $2 is already on nuget.org, but its sources changed in this release. Bump its VersionPrefix and re-promote. (Re-running an already-published Prod run fails here too - that release is already out.)"
-                  return 1
-                fi
-                echo "$1 $2: version not yet on nuget.org, OK to publish." ;;
+                  if [ "$3" = "true" ]; then
+                    echo "::error::$1 $2 is already on nuget.org, but its content inputs changed in this release. Bump its VersionPrefix and re-promote."
+                    return 1
+                  fi
+                  echo "$1 $2: already on nuget.org and unchanged - skipping."
+                  echo "publish_$4=false" >> "$GITHUB_OUTPUT"
+                else
+                  echo "$1 $2: version not yet on nuget.org - publishing."
+                  echo "publish_$4=true" >> "$GITHUB_OUTPUT"
+                fi ;;
               *) echo "::error::Could not check nuget.org for $1 (HTTP $code); refusing to publish blind."; return 1 ;;
             esac
           }
-          guard "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$CHANGED_LAYERRESPONSE"
-          guard "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$CHANGED_APIRESPONSES"
-          guard "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$CHANGED_EXCEPTIONHANDLERS"
+          decide "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$CONTENT_LAYERRESPONSE" layerresponse
+          decide "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$CONTENT_APIRESPONSES" apiresponses
+          decide "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$CONTENT_EXCEPTIONHANDLERS" exceptionhandlers
 
       - name: NuGet login (OIDC -> temp API key)
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
@@ -736,28 +776,31 @@ jobs:
         with:
           user: ${{ secrets.NUGET_USER }} # nuget.org profile name (ZhEaIsNsAaBn), NOT the email
 
-      # Only changed packages are pushed (the guard above proved their versions
-      # are new). No --skip-duplicate: a duplicate here means the guard was
-      # bypassed, and that must fail loudly, not skip silently
-      # (see the Prod version guard above).
+      # Pushes exactly the versions the decide step selected, by exact file
+      # name - never a glob, so a stray package file can never ride along.
+      # No --skip-duplicate: a duplicate here means the decide step was
+      # bypassed, and that must fail loudly, not skip silently.
       - name: Push to nuget.org (Prod)
         shell: bash
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-          CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
-          CHANGED_APIRESPONSES: ${{ needs.build.outputs.pack_apiresponses }}
-          CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
+          VERSION: ${{ needs.build.outputs.package_version }}
+          APIRESPONSES_VERSION: ${{ needs.build.outputs.apiresponses_version }}
+          EXCEPTIONHANDLERS_VERSION: ${{ needs.build.outputs.exceptionhandlers_version }}
+          PUBLISH_LAYERRESPONSE: ${{ steps.decide.outputs.publish_layerresponse }}
+          PUBLISH_APIRESPONSES: ${{ steps.decide.outputs.publish_apiresponses }}
+          PUBLISH_EXCEPTIONHANDLERS: ${{ steps.decide.outputs.publish_exceptionhandlers }}
         run: |
           push_pkg() {
-            if [ "$2" != "true" ]; then
-              echo "Skipping $1: unchanged in this release."
+            if [ "$3" != "true" ]; then
+              echo "Skipping $1 $2: already published and unchanged."
               return 0
             fi
-            dotnet nuget push "artifacts/packages/$1.*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
+            dotnet nuget push "artifacts/packages/$1.$2.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
           }
-          push_pkg "ZhEaIsNsAaBn.LayerResponse" "$CHANGED_LAYERRESPONSE"
-          push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$CHANGED_APIRESPONSES"
-          push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$CHANGED_EXCEPTIONHANDLERS"
+          push_pkg "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$PUBLISH_LAYERRESPONSE"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$PUBLISH_APIRESPONSES"
+          push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$PUBLISH_EXCEPTIONHANDLERS"
 
   # Reports and docs publishing, through the reusable publisher in ZhEaIsNsAaBn.BuildReports
   # (docs/PUBLISHER.md there): each publish job downloads the site artifact this build made,
