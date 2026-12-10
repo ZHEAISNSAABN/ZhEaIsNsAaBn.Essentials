@@ -10,7 +10,6 @@
     <File Path="sonar-project.properties" />
     <File Path="README.md" />
     <File Path="docs/STYLE_GUIDE.md" />
-    <File Path="docs/AGREED_DECISIONS.md" />
     <File Path="docs/docfx/docfx.json" />
     <File Path="docs/docfx/index.md" />
     <File Path="docs/docfx/toc.yml" />

@@ -39,7 +39,7 @@ if ( GetOrder( 42 ).TryGetResult( out var found ) )
 - [Migration](migration.md) - from exceptions, ErrorOr, FluentResults and OneOf
 - [FAQ](faq.md) - common questions
 - [API reference](api/ZhEaIsNsAaBn.LayerResponse/toc.yml) - every public type, generated from the XML docs
-- [Guides](guides/) - the agreed decisions and the style guide this repo is built under
+- [Guides](guides/) - the style guide this repo is built under
 - [Changelog](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/blob/Dev/src/Core/LayerResponse/CHANGELOG.md)
 - [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.LayerResponse)
 - [Source](https://github.com/ZHEAISNSAABN/ZhEaIsNsAaBn.Essentials/tree/Dev/src/Core/LayerResponse)
