@@ -24,8 +24,7 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 - Multi-target `net8.0;net10.0` stays until no consuming app is on .NET 8 (project fact below); the generalized guide's net10 default applies to new packages.
 
 > **Single source of truth** for this repo. If code and this guide disagree, the guide wins.
-> The agreed decisions behind this repo live in `docs/AGREED_DECISIONS.md` - that file is the rules; this file is how the
-> code follows them.
+> Decisions that shape this guide are recorded in the pull requests that made them.
 >
 > **What this repo is:** the thin, essential building blocks for any .NET app - result types, API responses,
 > exception handling, Serilog logging, and OpenAPI basics. A package here must be usable in a library, a console
@@ -93,7 +92,7 @@ New packages use a namespace that matches their package name, unless the same hi
   failure with none) is rejected on read. The computed `IsFailure` / `IsFailureOrEmpty` are `[JsonIgnore]`:
   serializing a response must never run the empty check, which can enumerate the result.
 - There is **no paused state** in 0.9.0: `LayerResponseAsync` / `LayerResponseAsync<T>` and their `Pause()`
-  factories were removed (deferred, see `docs/AGREED_DECISIONS.md`). Do not re-add them without a decision.
+  factories were removed (deferred). Do not re-add them without a decision.
 
 ## 4. Errors
 
@@ -178,7 +177,7 @@ analysis and quality gate on Dev pushes and on PRs to Dev, packs on push, publis
 and publishes reports to `https://hassanragai.dev/BuildReports/essentials/` (slug `essentials`).
 Prod publishes to nuget.org through **trusted publishing** (OIDC): the `publish-nuget` job logs in with
 `NuGet/login` (`id-token: write`, `NUGET_USER` secret) and pushes with the short-lived key - no stored
-nuget.org API key (see `docs/AGREED_DECISIONS.md` S9). The job runs in the `nuget-org` environment, which
+nuget.org API key. The job runs in the `nuget-org` environment, which
 requires a manual approval: a merge to Prod never publishes on its own, because published versions cannot
 be deleted. The nuget.org policy must name that environment.
 

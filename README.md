@@ -10,8 +10,7 @@ Essential building blocks for any .NET app - result types, API responses, except
 Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
 
 Full rules: [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) - single source of
-truth; if code and the guide disagree, the guide wins. The agreed decisions
-behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
+truth; if code and the guide disagree, the guide wins.
 
 ## Packages
 
@@ -23,7 +22,7 @@ behind it: [`docs/AGREED_DECISIONS.md`](docs/AGREED_DECISIONS.md).
 
 Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` (likewise for the other two).
 
-Parked for now (AGREED_DECISIONS section 17): `OpenAPI.Basics`, `Serilog.BasicLog`, the FluentValidation handler and the EFCore exception-handler variant.
+Parked for now: `OpenAPI.Basics`, `Serilog.BasicLog`, the FluentValidation handler and the EFCore exception-handler variant.
 
 ## Status
 
@@ -35,7 +34,7 @@ Parked for now (AGREED_DECISIONS section 17): `OpenAPI.Basics`, `Serilog.BasicLo
 
 | Folder | Contents |
 |---|---|
-| `docs/` | `STYLE_GUIDE.md`, `AGREED_DECISIONS.md` |
+| `docs/` | `STYLE_GUIDE.md` and the DocFX sites |
 | `src/Core/` | Shared result types, usable in any .NET app (library, console, MAUI, web) |
 | `src/AspNetCore/` | ASP.NET Core packages (`APIResponses`, `ExceptionHandlers`) |
 | `src/Serilog/` | Serilog packages (planned) |

@@ -58,7 +58,7 @@ env:
   SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
   # Dependabot-triggered runs get no repository secrets; the Sonar steps below skip
   # cleanly then (build/test/pack still verify). Add SONAR_TOKEN as a Dependabot
-  # secret to restore Sonar analysis on Dependabot PRs (AGREED_DECISIONS section 16).
+  # secret to restore Sonar analysis on Dependabot PRs.
   SONAR_TOKEN_PRESENT: ${{ secrets.SONAR_TOKEN != '' }}
 
 jobs:
@@ -138,7 +138,7 @@ jobs:
           pack_layerresponse=$(changed "src/Core/LayerResponse/")
           pack_apiresponses=$(changed "src/AspNetCore/APIResponses/")
           pack_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/")
-          docs_layerresponse=$(changed "src/Core/LayerResponse/" "docs/docfx/" "docs/AGREED_DECISIONS.md" "docs/STYLE_GUIDE.md")
+          docs_layerresponse=$(changed "src/Core/LayerResponse/" "docs/docfx/" "docs/STYLE_GUIDE.md")
           docs_apiresponses=$(changed "src/AspNetCore/APIResponses/" "docs/docfx-apiresponses/")
           docs_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/" "docs/docfx-exceptionhandlers/")
           if [ "$shared" = "true" ]; then
@@ -211,7 +211,7 @@ jobs:
       # derives the Prod version-snapshot branches from this version (v0-9-0 for reports,
       # v-layerresponse-0-9-0 for docs; dashes, so the Pages wildcard certificate covers both).
       # One VersionPrefix per package. `version` stays LayerResponse's: it is the
-      # reports site's headline version (AGREED_DECISIONS section 17). The other two
+      # reports site's headline version. The other two
       # feed their publish-docs jobs, so each package's Prod docs snapshot carries
       # its own version.
       - name: Resolve package versions
@@ -352,7 +352,7 @@ jobs:
           docfx-config: docs/docfx/docfx.json
           template-target-dir: docs/docfx/templates/zheaisnsaabn
 
-      # Guides: this repo's agreed decisions and style guide, rendered by the publisher's
+      # Guides: this repo's style guide, rendered by the publisher's
       # Markdown builder into the docs site under guides/ (linked from the docs index).
       # Same run-on-every-run rule as the API docs: a broken guide edit fails the build.
       # clean stays false so the guides merge into the DocFX output instead of replacing it.
@@ -364,14 +364,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts/guides-src
-          cp docs/AGREED_DECISIONS.md docs/STYLE_GUIDE.md artifacts/guides-src/
+          cp docs/STYLE_GUIDE.md artifacts/guides-src/
           cat > artifacts/guides-src/index.md <<'EOF'
           # Guides
 
-          The rules this repo is built under, rendered from the Markdown in `docs/`:
+          The style guide this repo is built under, rendered from the Markdown in `docs/`:
 
-          - [Agreed decisions](AGREED_DECISIONS.md) - what was agreed for this repo and why
-          - [Style guide](STYLE_GUIDE.md) - how the code follows those decisions
+          - [Style guide](STYLE_GUIDE.md) - the single source of truth for how the code is written
           EOF
 
       - name: Build guides
@@ -740,7 +739,7 @@ jobs:
       # Only changed packages are pushed (the guard above proved their versions
       # are new). No --skip-duplicate: a duplicate here means the guard was
       # bypassed, and that must fail loudly, not skip silently
-      # (AGREED_DECISIONS section 17).
+      # (see the Prod version guard above).
       - name: Push to nuget.org (Prod)
         shell: bash
         env:
