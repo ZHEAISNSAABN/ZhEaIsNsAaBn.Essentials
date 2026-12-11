@@ -26,7 +26,7 @@ internal sealed class BaseResponseProblemDetailsWriter : IProblemDetailsWriter
         var httpContext = context.HttpContext;
         var status      = context.ProblemDetails.Status ?? httpContext.Response.StatusCode;
         var code        = Enum.IsDefined( typeof( HttpStatusCode ), status ) ? ( (HttpStatusCode) status ).ToString() : APIResponsesSettings.HttpStatusErrorCode;
-        var message     = context.ProblemDetails.Title ?? context.ProblemDetails.Detail ?? FormattableString.Invariant( $"The request failed with HTTP status {status}." );
+        var message     = context.ProblemDetails.Title ?? context.ProblemDetails.Detail ?? StatusMessage( status );
 
         var error = new Error( code, "Http", message, Severity.Medium )
                         {
@@ -49,4 +49,7 @@ internal sealed class BaseResponseProblemDetailsWriter : IProblemDetailsWriter
 
         await httpContext.Response.WriteAsync( JsonSerializer.Serialize( response, _environment.IsDevelopment() ? Indented : Compact ), httpContext.RequestAborted ).ConfigureAwait( false );
     }
+
+
+    private static string StatusMessage( int status ) => string.Create( CultureInfo.InvariantCulture, $"The request failed with HTTP status {status}." );
 }
