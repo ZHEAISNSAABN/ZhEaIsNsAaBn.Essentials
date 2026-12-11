@@ -63,7 +63,7 @@ public sealed record Error
             Exception? exception = null,
             IReadOnlyDictionary<string, object>? additionalData = null
         )
-        : this( code, null, message, severity, exception, additionalData ) { }
+        : this( code, type: null, message, severity, exception, additionalData ) { }
 
     /// <summary>Creates an error with an explicit <see cref="Type"/>.</summary>
     /// <param name="code">Stable error code, usually from <c>nameof(...)</c>.</param>
@@ -184,7 +184,7 @@ public sealed record Error
         ArgumentNullException.ThrowIfNull( exception );
 
 
-        return new( nameof( Unknown ), null, "An unknown error occurred.", Severity.Unknown, exception, additionalData );
+        return new( nameof( Unknown ), type: null, "An unknown error occurred.", Severity.Unknown, exception, additionalData );
     }
 
 
@@ -266,8 +266,8 @@ public sealed record Error
         bool flag                                         => flag ? "true" : "false",
         JsonElement { ValueKind: JsonValueKind.String } e => e.GetString(),
         JsonElement e                                     => e.GetRawText(),
-        IFormattable formattable                          => formattable.ToString( null, CultureInfo.InvariantCulture ),
-        _                                                 => value.ToString()
+        IFormattable formattable                          => formattable.ToString( format: null, CultureInfo.InvariantCulture ),
+        _                                                 => value.ToString(),
     };
 
     /// <summary>Splits the error into its parts.</summary>

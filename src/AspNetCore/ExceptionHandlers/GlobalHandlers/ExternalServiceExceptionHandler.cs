@@ -34,7 +34,7 @@ public sealed class ExternalServiceExceptionHandler : BaseExceptionHandler<Exter
                                                                     + ( Environment.IsDevelopment() ? $" HTTP Error: {http.Message}" : string.Empty ), Severity.High ),
                             TaskCanceledException => new Error( "GatewayTimeout", Category,
                                                                 "The request timed out while waiting for an external service.", Severity.Medium ),
-                            _ => null
+                            _ => null,
                         };
 
         if ( error is null ) { return false; }

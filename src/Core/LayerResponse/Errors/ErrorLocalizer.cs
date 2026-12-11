@@ -1,4 +1,5 @@
 #region Usings
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Resources;
 using System.Text.Json;
@@ -99,15 +100,17 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
                    // A value read back from JSON arrives as a JsonElement, which is not IFormattable;
                    // unwrap it so numbers still get the wanted culture's formatting.
                    JsonElement { ValueKind: JsonValueKind.String } e => e.GetString() ?? string.Empty,
-                   JsonElement { ValueKind: JsonValueKind.Number } e => e.TryGetDecimal( out var number ) ? number.ToString( null, culture ) : e.GetRawText(),
+                   JsonElement { ValueKind: JsonValueKind.Number } e => e.TryGetDecimal( out var number ) ? number.ToString( format: null, culture ) : e.GetRawText(),
                    JsonElement { ValueKind: JsonValueKind.True }     => true.ToString(),
                    JsonElement { ValueKind: JsonValueKind.False }    => false.ToString(),
                    JsonElement e                                     => e.GetRawText(),
-                   IFormattable text                                 => text.ToString( null, culture ),
-                   _                                                 => value.ToString() ?? string.Empty
+                   IFormattable text                                 => text.ToString( format: null, culture ),
+                   _                                                 => value.ToString() ?? string.Empty,
                };
 
 
+    [ SuppressMessage( "Meziantou.Analyzer", "MA0190:Use partial property instead of partial method for GeneratedRegex",
+        Justification = "GeneratedRegex partial properties are not available on the net8.0 target (CS0592/CS9248); revisit when net8.0 drops." ) ]
     [ GeneratedRegex( @"\{(?<name>[A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000 ) ]
     private static partial Regex Placeholder();
 }

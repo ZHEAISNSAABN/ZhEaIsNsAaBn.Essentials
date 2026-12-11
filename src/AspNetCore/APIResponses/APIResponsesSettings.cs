@@ -41,7 +41,7 @@ public sealed class APIResponsesSettings
                                                                                              [ "Undocumented" ]              = HttpStatusCode.InternalServerError,
                                                                                              [ "BadGateway" ]                = HttpStatusCode.BadGateway,
                                                                                              [ "Unavailable" ]               = HttpStatusCode.ServiceUnavailable,
-                                                                                             [ "GatewayTimeout" ]            = HttpStatusCode.GatewayTimeout
+                                                                                             [ "GatewayTimeout" ]            = HttpStatusCode.GatewayTimeout,
                                                                                          }.ToFrozenDictionary( StringComparer.OrdinalIgnoreCase );
 
     private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCategories = new Dictionary<string, HttpStatusCode>( StringComparer.OrdinalIgnoreCase )
@@ -54,7 +54,7 @@ public sealed class APIResponsesSettings
                                                                                                   [ "Availability" ]    = HttpStatusCode.ServiceUnavailable,
                                                                                                   [ "DatabaseError" ]   = HttpStatusCode.InternalServerError,
                                                                                                   [ "Unknown" ]         = HttpStatusCode.InternalServerError,
-                                                                                                  [ "Exception" ]       = HttpStatusCode.InternalServerError
+                                                                                                  [ "Exception" ]       = HttpStatusCode.InternalServerError,
                                                                                               }.ToFrozenDictionary( StringComparer.OrdinalIgnoreCase );
 
     private readonly Dictionary<string, HttpStatusCode> _categories = new( StringComparer.OrdinalIgnoreCase );

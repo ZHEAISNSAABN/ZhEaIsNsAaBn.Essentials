@@ -7,10 +7,10 @@ namespace ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers;
 internal static class ExceptionHandlerJson
 {
     /// <summary>Camel case, nulls omitted, one line.</summary>
-    internal static readonly JsonSerializerOptions Compact = Options( false );
+    internal static readonly JsonSerializerOptions Compact = Options( indented: false );
 
     /// <summary>Same, indented (Development).</summary>
-    internal static readonly JsonSerializerOptions Indented = Options( true );
+    internal static readonly JsonSerializerOptions Indented = Options( indented: true );
 
 
     private static JsonSerializerOptions Options( bool indented )

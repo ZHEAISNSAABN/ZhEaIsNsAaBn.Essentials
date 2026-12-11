@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -40,7 +41,7 @@ public class StatusMappingTests
         yield return Case( "Anything", "General", HttpStatusCode.BadRequest );
 
 
-        static TestCaseData Case( string code, string type, HttpStatusCode status ) => new TestCaseData( code, type, status ).SetName( $"Default_{code}_{type}_{(int) status}" );
+        static TestCaseData Case( string code, string type, HttpStatusCode status ) => new TestCaseData( code, type, status ).SetName( string.Create( CultureInfo.InvariantCulture, $"Default_{code}_{type}_{(int) status}" ) );
     }
 
 
