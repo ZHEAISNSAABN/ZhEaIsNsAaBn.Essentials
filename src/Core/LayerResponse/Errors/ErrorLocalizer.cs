@@ -89,7 +89,7 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
         if ( arguments is not { Count: > 0 } ) { return template; }
 
 
-        return Placeholder().Replace( template, match => arguments.TryGetValue( match.Groups[ 1 ].Value, out var value ) ? Format( value, culture ) : match.Value );
+        return Placeholder().Replace( template, match => arguments.TryGetValue( match.Groups[ "name" ].Value, out var value ) ? Format( value, culture ) : match.Value );
     }
 
     private static string Format( object? value, CultureInfo culture )
@@ -108,6 +108,6 @@ public sealed partial class ErrorLocalizer : IErrorLocalizer
                };
 
 
-    [ GeneratedRegex( @"\{([A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.CultureInvariant ) ]
+    [ GeneratedRegex( @"\{(?<name>[A-Za-z_][A-Za-z0-9_]*)\}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000 ) ]
     private static partial Regex Placeholder();
 }

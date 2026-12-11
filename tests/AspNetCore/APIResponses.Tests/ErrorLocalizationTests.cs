@@ -95,7 +95,7 @@ public class ErrorLocalizationTests
     {
         var response = (BaseResponse) LayerResponse.Failure( new Error( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                                                                  {
-                                                                     Arguments = new Dictionary<string, object?> { [ "Status" ] = 503 }
+                                                                     Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = 503 },
                                                                  } );
 
 

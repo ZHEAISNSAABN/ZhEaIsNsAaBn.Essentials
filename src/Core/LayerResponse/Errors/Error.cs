@@ -14,7 +14,7 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// language (<see cref="IErrorLocalizer"/>). <see cref="Exception"/> and <see cref="AdditionalData"/> are kept for logs only.
 /// Two errors are equal when <see cref="Code"/>, <see cref="Type"/> and <see cref="Arguments"/> match; message text, severity,
 /// localization, exception and additional data do not take part, so a localized or round-tripped copy still equals the original.
-/// Argument values compare by their invariant text form — the text they render as — so <c>10</c>, <c>10L</c> and <c>"10"</c> are the
+/// Argument values compare by their invariant text form - the text they render as - so <c>10</c>, <c>10L</c> and <c>"10"</c> are the
 /// same argument, and a value read back from JSON (a <see cref="JsonElement"/>) matches the value that was written.
 /// </summary>
 /// <remarks>
@@ -33,11 +33,11 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// </code>
 /// </example>
 [ SuppressMessage( "Naming", "CA1716:Identifiers should not match keywords",
-                   Justification = "Error is the house name for the result error type (STYLE_GUIDE §6); C# consumers only." ) ]
+                   Justification = "Error is the house name for the result error type (STYLE_GUIDE section 6); C# consumers only." ) ]
 public sealed record Error
 {
     private static readonly IReadOnlyDictionary<string, object> EmptyData =
-        new ReadOnlyDictionary<string, object>( new Dictionary<string, object>() );
+        new ReadOnlyDictionary<string, object>( new Dictionary<string, object>( StringComparer.Ordinal ) );
 
     private readonly string _code = string.Empty;
     private readonly IReadOnlyDictionary<string, object?>? _arguments;
@@ -108,6 +108,8 @@ public sealed record Error
 
     /// <summary>Stable error code, e.g. <c>NotFound</c>. Empty only on <see cref="None"/>.</summary>
     /// <exception cref="ArgumentException">The value is empty or whitespace.</exception>
+    [ SuppressMessage( "Usage", "MA0015:Specify the parameter name in ArgumentException",
+                       Justification = "An init setter has no named parameter; nameof(Code) names the property being initialized so callers see which member rejected the value." ) ]
     public string Code
     {
         get => _code;
@@ -132,14 +134,14 @@ public sealed record Error
     /// <summary>
     /// English message for developers and logs; also the last fallback for users. May hold named placeholders such as
     /// <c>{Field}</c>, filled from <see cref="Arguments"/>. Serialized with the error, so it must never carry secrets or
-    /// internal detail a caller should not see — text written for users belongs in <see cref="LocalizedMessage"/>, which
+    /// internal detail a caller should not see - text written for users belongs in <see cref="LocalizedMessage"/>, which
     /// the API edge fills in the request's language.
     /// </summary>
     public string Message { get; init; }
 
     /// <summary>
-    /// Values for the named placeholders in the message, e.g. <c>Field</c> → <c>"Email"</c>. Serialized, so a client that translates
-    /// codes itself can fill them too — put only values that are safe to show the caller. <see langword="null"/> when not set.
+    /// Values for the named placeholders in the message, e.g. <c>Field</c> -&gt; <c>"Email"</c>. Serialized, so a client that translates
+    /// codes itself can fill them too - put only values that are safe to show the caller. <see langword="null"/> when not set.
     /// The error owns a copy: later changes to the caller's dictionary do not reach it, so its hash never moves.
     /// </summary>
     [ JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull ) ]
@@ -159,7 +161,7 @@ public sealed record Error
     /// <summary>How serious the error is.</summary>
     public Severity Severity { get; init; }
 
-    /// <summary>The exception behind the error, for logs. Never serialized (STYLE_GUIDE §6).</summary>
+    /// <summary>The exception behind the error, for logs. Never serialized (STYLE_GUIDE section 6).</summary>
     [ JsonIgnore ]
     public Exception? Exception { get; init; }
 
@@ -191,8 +193,8 @@ public sealed record Error
     /// <returns><see langword="true"/> when code, type and arguments match.</returns>
     public bool Equals( Error? other )
         => other is not null
-           && Code == other.Code
-           && Type == other.Type
+           && string.Equals( Code, other.Code, StringComparison.Ordinal )
+           && string.Equals( Type, other.Type, StringComparison.Ordinal )
            && ArgumentsEqual( Arguments, other.Arguments );
 
     /// <summary>The hash of <see cref="Code"/>, <see cref="Type"/> and <see cref="Arguments"/>.</summary>
@@ -200,8 +202,8 @@ public sealed record Error
     public override int GetHashCode()
     {
         var hash = new HashCode();
-        hash.Add( Code );
-        hash.Add( Type );
+        hash.Add( Code, StringComparer.Ordinal );
+        hash.Add( Type, StringComparer.Ordinal );
 
 
         if ( Arguments is { Count: > 0 } )
@@ -243,18 +245,20 @@ public sealed record Error
     }
 
 
-    /// A read-only copy of the caller's dictionary: the error owns its values, so its hash cannot move after creation.
+    /// <summary>A read-only copy of the caller's dictionary: the error owns its values, so its hash cannot move after creation.</summary>
     private static IReadOnlyDictionary<string, object> Snapshot( IReadOnlyDictionary<string, object>? source )
         => source is null || source.Count == 0
                ? EmptyData
-               : new ReadOnlyDictionary<string, object>( new Dictionary<string, object>( source ) );
+               : new ReadOnlyDictionary<string, object>( new Dictionary<string, object>( source, StringComparer.Ordinal ) );
 
     private static ReadOnlyDictionary<string, object?> SnapshotArguments( IReadOnlyDictionary<string, object?> source )
-        => new ReadOnlyDictionary<string, object?>( new Dictionary<string, object?>( source ) );
+        => new ReadOnlyDictionary<string, object?>( new Dictionary<string, object?>( source, StringComparer.Ordinal ) );
 
 
+    /// <summary>
     /// The invariant text form of an argument value: what it renders as, whichever type carries it.
     /// A JSON round-trip turns values into <see cref="JsonElement"/>s, so both sides go through here.
+    /// </summary>
     private static string? Normalize( object? value ) => value switch
     {
         null                                              => null,

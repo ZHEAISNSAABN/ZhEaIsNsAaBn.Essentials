@@ -127,7 +127,7 @@ public class ErrorLocalizerTests
     [ Test ]
     public void Localize_RoundTrippedNumericArgument_FormatsWithCulture()
     {
-        var error = new Error( "Ratio", "Ratio is {Ratio}" ) { Arguments = new Dictionary<string, object?> { [ "Ratio" ] = 1.5 } };
+        var error = new Error( "Ratio", "Ratio is {Ratio}" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Ratio" ] = 1.5 } };
         var copy  = JsonSerializer.Deserialize<Error>( JsonSerializer.Serialize( error ) );
 
 
@@ -142,7 +142,7 @@ public class ErrorLocalizerTests
     {
         var error = new Error( "TooLong", "{Field} is longer than {Max} {Unit}" )
                         {
-                            Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10 }
+                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10 },
                         };
         var localizer = new ErrorLocalizer( [ new DictionarySource( ( "TooLong", "ar", "{Field} أطول من {Max}" ) ) ] );
 
@@ -173,6 +173,7 @@ public class ErrorLocalizerTests
 
     [ Test ]
     [ SuppressMessage( "Globalization", "CA1304:Specify CultureInfo", Justification = "The test checks the overload without a culture falls back to CurrentUICulture." ) ]
+    [ SuppressMessage( "Globalization", "MA0011:Use an overload of 'Localize' that has a 'System.Globalization.CultureInfo' parameter", Justification = "The test pins the culture-less overload's CurrentUICulture fallback; passing a culture would test the other overload." ) ]
     public void Localize_NoCulture_UsesCurrentUICulture()
     {
         var localizer = new ErrorLocalizer( [] );

@@ -80,7 +80,7 @@ public class StatusMappingTests
     {
         var error = new Error( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                         {
-                            Arguments = new Dictionary<string, object?> { [ "Status" ] = 418 }
+                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = 418 },
                         };
 
 
@@ -110,7 +110,7 @@ public class StatusMappingTests
         var unique     = (BaseResponse) LayerResponse.Failure( new Error( "UniqueConstraintViolation", "DatabaseError", "x", Severity.Medium ) );
 
 
-        void Register( IServiceCollection services ) => services.AddAPIResponses( s => s.MapCategory( "DatabaseError", HttpStatusCode.ServiceUnavailable ) );
+        static void Register( IServiceCollection services ) => services.AddAPIResponses( s => s.MapCategory( "DatabaseError", HttpStatusCode.ServiceUnavailable ) );
 
 
         await Assert.MultipleAsync( async () =>
