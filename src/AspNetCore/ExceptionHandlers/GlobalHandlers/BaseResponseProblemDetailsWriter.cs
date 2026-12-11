@@ -30,7 +30,7 @@ internal sealed class BaseResponseProblemDetailsWriter : IProblemDetailsWriter
 
         var error = new Error( code, "Http", message, Severity.Medium )
                         {
-                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = status }
+                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = status },
                         };
 
         var response = new BaseResponse

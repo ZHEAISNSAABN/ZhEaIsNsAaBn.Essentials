@@ -146,6 +146,6 @@ public class BaseResponse
     private static Error HttpStatusError( int status )
         => new( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                {
-                   Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = status }
+                   Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = status },
                };
 }

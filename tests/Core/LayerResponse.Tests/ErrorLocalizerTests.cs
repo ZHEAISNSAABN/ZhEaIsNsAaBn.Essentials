@@ -142,7 +142,7 @@ public class ErrorLocalizerTests
     {
         var error = new Error( "TooLong", "{Field} is longer than {Max} {Unit}" )
                         {
-                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10 }
+                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10 },
                         };
         var localizer = new ErrorLocalizer( [ new DictionarySource( ( "TooLong", "ar", "{Field} أطول من {Max}" ) ) ] );
 

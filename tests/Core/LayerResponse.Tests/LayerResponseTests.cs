@@ -391,7 +391,7 @@ public class LayerResponseTests
     {
         var error = new Error( "TooLong", "{Field} is longer than {Max}" )
         {
-            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10, [ "Ratio" ] = 1.5, [ "Flag" ] = true }
+            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10, [ "Ratio" ] = 1.5, [ "Flag" ] = true },
         };
 
 

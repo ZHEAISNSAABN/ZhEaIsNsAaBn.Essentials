@@ -80,7 +80,7 @@ public class StatusMappingTests
     {
         var error = new Error( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                         {
-                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = 418 }
+                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = 418 },
                         };
 
 
