@@ -7,7 +7,7 @@
     <!-- Exception to docs/STYLE_GUIDE.md S2 (decided 2026-11-08): types live in ZhEaIsNsAaBn.Utilities.
          A ZhEaIsNsAaBn.LayerResponse namespace would hide the LayerResponse type (CS0118). -->
     <RootNamespace>ZhEaIsNsAaBn.Utilities</RootNamespace>
-    <VersionPrefix>0.9.1</VersionPrefix>
+    <VersionPrefix>0.9.2</VersionPrefix>
     <!-- Core packages must run in MAUI and trimmed/AOT apps (docs/STYLE_GUIDE.md): declare it, so the trim/AOT analyzers guard every build. -->
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
@@ -16,7 +16,7 @@
     <PackageTags>dotnet;csharp;result;result-pattern;result-type;error-handling;errors;failure;railway-oriented-programming;rop;functional;api-responses;localization;i18n;localized-errors;arabic;clean-architecture;ddd;no-exceptions;trim;aot;zheaisnsaabn</PackageTags>
     <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/LayerResponse/</PackageProjectUrl>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>Documentation update: the package README now points at the published ZhEaIsNsAaBn.AspNetCore.APIResponses companion instead of describing it as planned. No code changes from 0.9.0.</PackageReleaseNotes>
+    <PackageReleaseNotes>Analyzer cleanup from the SlopThreshold 2.3.0 adoption: named arguments, invariant-culture formatting, and documentation fixes. No API or behavior changes from 0.9.1.</PackageReleaseNotes>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- CA1000: static factories on LayerResponse<TResult> (Success, Failure) are the house pattern (docs/STYLE_GUIDE.md S3). -->
     <NoWarn>$(NoWarn);CA1000</NoWarn>
