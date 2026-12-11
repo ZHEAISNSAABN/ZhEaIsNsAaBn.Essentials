@@ -23,7 +23,7 @@ public class EmptyResultTests
     }
 
     [ Test ]
-    public void SuccessWithFalse_Is200() => Assert.That( ( (BaseResponse<bool>) LayerResponse<bool>.Success( false ) ).Status, Is.EqualTo( 200 ) );
+    public void SuccessWithFalse_Is200() => Assert.That( ( (BaseResponse<bool>) LayerResponse<bool>.Success( result: false ) ).Status, Is.EqualTo( 200 ) );
 
     [ Test ]
     public void SuccessWithEmptyList_Is200()
@@ -39,5 +39,5 @@ public class EmptyResultTests
     }
 
     [ Test ]
-    public void SuccessWithNull_Is200() => Assert.That( ( (BaseResponse<string>) LayerResponse<string>.Success( null ) ).Status, Is.EqualTo( 200 ) );
+    public void SuccessWithNull_Is200() => Assert.That( ( (BaseResponse<string>) LayerResponse<string>.Success( result: null ) ).Status, Is.EqualTo( 200 ) );
 }

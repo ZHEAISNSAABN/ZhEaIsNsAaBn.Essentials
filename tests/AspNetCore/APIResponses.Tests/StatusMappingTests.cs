@@ -40,7 +40,7 @@ public class StatusMappingTests
         yield return Case( "Anything", "General", HttpStatusCode.BadRequest );
 
 
-        static TestCaseData Case( string code, string type, HttpStatusCode status ) => new TestCaseData( code, type, status ).SetName( $"Default_{code}_{type}_{(int) status}" );
+        static TestCaseData Case( string code, string type, HttpStatusCode status ) => new TestCaseData( code, type, status ).SetName( FormattableString.Invariant( $"Default_{code}_{type}_{(int) status}" ) );
     }
 
 

@@ -180,7 +180,7 @@ public class ErrorLocalizationTests
         var httpContext = new DefaultHttpContext { RequestServices = provider, Response = { Body = new MemoryStream() } };
         var previous    = CultureInfo.CurrentUICulture;
 
-        if ( requestCulture is not null ) { httpContext.Features.Set<IRequestCultureFeature>( new RequestCultureFeature( requestCulture, null ) ); }
+        if ( requestCulture is not null ) { httpContext.Features.Set<IRequestCultureFeature>( new RequestCultureFeature( requestCulture, provider: null ) ); }
 
         try
         {

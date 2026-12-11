@@ -270,7 +270,7 @@ public class LayerResponseTests
         => Assert.Multiple( () =>
         {
             Assert.That( LayerResponse<int>.Success( 0 ).IsFailureOrEmpty,           Is.False );
-            Assert.That( LayerResponse<bool>.Success( false ).IsFailureOrEmpty,      Is.False );
+            Assert.That( LayerResponse<bool>.Success( result: false ).IsFailureOrEmpty,      Is.False );
             Assert.That( LayerResponse<Guid>.Success( Guid.Empty ).IsFailureOrEmpty, Is.False );
         } );
 
@@ -300,7 +300,7 @@ public class LayerResponseTests
 
     [ Test ]
     public void IsFailureOrEmpty_OnSuccessNull_IsTrue()
-        => Assert.That( LayerResponse<int?>.Success( null ).IsFailureOrEmpty, Is.True );
+        => Assert.That( LayerResponse<int?>.Success( result: null ).IsFailureOrEmpty, Is.True );
 
     [ Test ]
     public void IsFailureOrEmpty_OnFailure_IsTrue()
@@ -605,7 +605,7 @@ public class LayerResponseTests
     [ Test ]
     public void Response_Deserialize_SuccessWithErrors_Throws()
     {
-        var json = """{"IsSuccess":true,"Errors":[{"Code":"X","Type":"General","Message":"b","Severity":"Medium"}],"Result":5}""";
+        const string json = """{"IsSuccess":true,"Errors":[{"Code":"X","Type":"General","Message":"b","Severity":"Medium"}],"Result":5}""";
 
 
         Assert.Catch( () => JsonSerializer.Deserialize<LayerResponse<int>>( json ) );
