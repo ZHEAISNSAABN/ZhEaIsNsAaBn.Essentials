@@ -270,7 +270,7 @@ public class LayerResponseTests
         => Assert.Multiple( () =>
         {
             Assert.That( LayerResponse<int>.Success( 0 ).IsFailureOrEmpty,           Is.False );
-            Assert.That( LayerResponse<bool>.Success( false ).IsFailureOrEmpty,      Is.False );
+            Assert.That( LayerResponse<bool>.Success( result: false ).IsFailureOrEmpty,      Is.False );
             Assert.That( LayerResponse<Guid>.Success( Guid.Empty ).IsFailureOrEmpty, Is.False );
         } );
 
@@ -300,7 +300,7 @@ public class LayerResponseTests
 
     [ Test ]
     public void IsFailureOrEmpty_OnSuccessNull_IsTrue()
-        => Assert.That( LayerResponse<int?>.Success( null ).IsFailureOrEmpty, Is.True );
+        => Assert.That( LayerResponse<int?>.Success( result: null ).IsFailureOrEmpty, Is.True );
 
     [ Test ]
     public void IsFailureOrEmpty_OnFailure_IsTrue()
@@ -339,8 +339,8 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_DifferentArguments_AreNotEqual()
     {
-        var email = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email" } };
-        var name  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Name" } };
+        var email = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email" } };
+        var name  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Name" } };
 
 
         Assert.That( name, Is.Not.EqualTo( email ) );
@@ -349,8 +349,8 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_ArgumentsOrderDoesNotMatter()
     {
-        var first  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10 } };
-        var second = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10, [ "Field" ] = "Email" } };
+        var first  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10 } };
+        var second = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Max" ] = 10, [ "Field" ] = "Email" } };
 
 
         Assert.Multiple( () =>
@@ -364,7 +364,7 @@ public class LayerResponseTests
     public void Error_Equality_NullAndEmptyArguments_AreEqual()
     {
         var none  = new Error( "Code1", "Message" );
-        var empty = new Error( "Code1", "Message" ) { Arguments = new Dictionary<string, object?>() };
+        var empty = new Error( "Code1", "Message" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) };
 
 
         Assert.That( empty, Is.EqualTo( none ) );
@@ -391,7 +391,7 @@ public class LayerResponseTests
     {
         var error = new Error( "TooLong", "{Field} is longer than {Max}" )
         {
-            Arguments = new Dictionary<string, object?> { [ "Field" ] = "Email", [ "Max" ] = 10, [ "Ratio" ] = 1.5, [ "Flag" ] = true }
+            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email", [ "Max" ] = 10, [ "Ratio" ] = 1.5, [ "Flag" ] = true },
         };
 
 
@@ -409,10 +409,10 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Equality_ArgumentValuesCompareByTextForm()
     {
-        var asInt  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10 } };
-        var asLong = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 10L } };
-        var asText = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = "10" } };
-        var other  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?> { [ "Max" ] = 11 } };
+        var asInt  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Max" ] = 10 } };
+        var asLong = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Max" ] = 10L } };
+        var asText = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Max" ] = "10" } };
+        var other  = new Error( "TooLong", "Too long" ) { Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Max" ] = 11 } };
 
 
         Assert.Multiple( () =>
@@ -475,7 +475,7 @@ public class LayerResponseTests
     [ Test ]
     public void Error_Serialize_OmitsExceptionAndAdditionalData()
     {
-        var error = Error.Unknown( new InvalidOperationException( "secret" ), new Dictionary<string, object> { [ "ConnectionString" ] = "x" } );
+        var error = Error.Unknown( new InvalidOperationException( "secret" ), new Dictionary<string, object>( StringComparer.Ordinal ) { [ "ConnectionString" ] = "x" } );
 
 
         var json = JsonSerializer.Serialize( error );
@@ -605,7 +605,7 @@ public class LayerResponseTests
     [ Test ]
     public void Response_Deserialize_SuccessWithErrors_Throws()
     {
-        var json = """{"IsSuccess":true,"Errors":[{"Code":"X","Type":"General","Message":"b","Severity":"Medium"}],"Result":5}""";
+        const string json = """{"IsSuccess":true,"Errors":[{"Code":"X","Type":"General","Message":"b","Severity":"Medium"}],"Result":5}""";
 
 
         Assert.Catch( () => JsonSerializer.Deserialize<LayerResponse<int>>( json ) );

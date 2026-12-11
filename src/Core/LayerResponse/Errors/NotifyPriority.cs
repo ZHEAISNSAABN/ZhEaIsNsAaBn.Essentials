@@ -13,5 +13,5 @@ public enum NotifyPriority
     Low = 2,
 
     /// <summary>Priority not set.</summary>
-    Unknown = 100
+    Unknown = 100,
 }

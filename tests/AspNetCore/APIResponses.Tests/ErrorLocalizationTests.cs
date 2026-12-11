@@ -95,7 +95,7 @@ public class ErrorLocalizationTests
     {
         var response = (BaseResponse) LayerResponse.Failure( new Error( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                                                                  {
-                                                                     Arguments = new Dictionary<string, object?> { [ "Status" ] = 503 }
+                                                                     Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = 503 },
                                                                  } );
 
 
@@ -180,7 +180,7 @@ public class ErrorLocalizationTests
         var httpContext = new DefaultHttpContext { RequestServices = provider, Response = { Body = new MemoryStream() } };
         var previous    = CultureInfo.CurrentUICulture;
 
-        if ( requestCulture is not null ) { httpContext.Features.Set<IRequestCultureFeature>( new RequestCultureFeature( requestCulture, null ) ); }
+        if ( requestCulture is not null ) { httpContext.Features.Set<IRequestCultureFeature>( new RequestCultureFeature( requestCulture, provider: null ) ); }
 
         try
         {

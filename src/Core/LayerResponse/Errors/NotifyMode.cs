@@ -13,5 +13,5 @@ public enum NotifyMode
     Log = 2,
 
     /// <summary>Report by WhatsApp.</summary>
-    WhatsApp = 3
+    WhatsApp = 3,
 }

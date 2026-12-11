@@ -78,7 +78,7 @@ public class BaseResponseTests
             Assert.That( BaseResponse.FromValidation( errors ).Status, Is.EqualTo( 400 ) );
             Assert.That( BaseResponse.FromValidation( errors ).Errors, Has.Count.EqualTo( 1 ) );
             Assert.That( BaseResponse.FromValidation( [] ).Status, Is.EqualTo( 200 ) );
-            Assert.That( BaseResponse.FromValidation( null ).Status, Is.EqualTo( 200 ) );
+            Assert.That( BaseResponse.FromValidation( errors: null ).Status, Is.EqualTo( 200 ) );
             Assert.That( BaseResponse<string>.FromValidation( errors ).Status, Is.EqualTo( 400 ) );
             Assert.That( BaseResponse<string>.FromValidation( [ Error.None ] ).Status, Is.EqualTo( 200 ) );
         } );

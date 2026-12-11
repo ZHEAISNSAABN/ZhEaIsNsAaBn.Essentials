@@ -501,6 +501,64 @@ jobs:
           path: artifacts/coverage
           if-no-files-found: ignore
 
+      # PR gate manifest: the shared pr-gate-comment workflow (BuildReports)
+      # renders its comment from this file. Kept separate from the reports
+      # manifest below (push-only, feeds the reports site): the gate verdict
+      # must count the zh outcome as a report row - the site manifest carries
+      # zh only as a badge, and the renderer verdict reads reports[].
+      - name: Write PR gate manifest
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          ZH_OUTCOME: ${{ steps.zh.outcome }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "$TEST_OUTCOME" in
+            success) test_status=pass; test_summary="All tests passed" ;;
+            failure) test_status=fail; test_summary="Tests failed - see the CI run for details" ;;
+            *) test_status=skip; test_summary="Tests did not run" ;;
+          esac
+          case "$ZH_OUTCOME" in
+            success) zh_status=pass; zh_summary="zh gate passing" ;;
+            failure) zh_status=fail; zh_summary="zh gate failing" ;;
+            *) zh_status=skip; zh_summary="zh gate did not run" ;;
+          esac
+          COVERAGE_FILE="$(find artifacts/test-results -name coverage.cobertura.xml -print -quit 2>/dev/null || true)"
+          COVERAGE_PERCENT=""
+          if [ -n "$COVERAGE_FILE" ]; then
+            RATE="$(grep -o 'line-rate="[0-9.]*"' "$COVERAGE_FILE" | head -1 | cut -d'"' -f2)"
+            if [ -n "$RATE" ]; then
+              COVERAGE_PERCENT="$(awk -v r="$RATE" 'BEGIN { printf "%.1f", r * 100 }')"
+            fi
+          fi
+          mkdir -p artifacts/reports-input
+          jq -n \
+            --arg version "$VERSION" \
+            --arg commit "$HEAD_SHA" \
+            --arg test_status "$test_status" \
+            --arg test_summary "$test_summary" \
+            --arg zh_status "$zh_status" \
+            --arg zh_summary "$zh_summary" \
+            --arg coverage_percent "$COVERAGE_PERCENT" \
+            '{project: {name: "ZhEaIsNsAaBn.Essentials", commit: $commit, version: $version},
+              reports: [{slug: "unit-tests", title: "Unit tests", status: $test_status,
+                         summary: $test_summary},
+                        {slug: "slopthreshold", title: "SlopThreshold gate", status: $zh_status,
+                         summary: $zh_summary}],
+              coverage: (if $coverage_percent == "" then {}
+                         else {percent: ($coverage_percent | tonumber), threshold: 0} end)}' \
+            > artifacts/reports-input/manifest.json
+
+      - name: Upload PR gate manifest
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-input
+          path: artifacts/reports-input/manifest.json
+          if-no-files-found: ignore
+
       # Reports site: built by the publisher's build-reports action (zhpublish) from the
       # manifest below - the Sunset landing with the branch switcher, the coverage card
       # and report (ReportGenerator output incl. its badges), the static SonarQube
@@ -639,6 +697,35 @@ jobs:
             echo "status=failed" >> "$GITHUB_OUTPUT"
           fi
 
+  # The agreed PR feedback loop: one gate summary comment per PR, updated in
+  # place on every push (per-check results + Sonar measures), rendered by the
+  # shared pr-gate-comment workflow in BuildReports - the renderer runs from
+  # the pinned BuildReports SHA, never from the PR under review. Same-repo
+  # PRs only (fork tokens are read-only). Dependabot PRs are excluded: their
+  # token is read-only too, so the comment post would fail. !cancelled()
+  # keeps the comment on red builds - a failing gate is exactly when the
+  # verdict belongs on the PR. CodeQL here is default setup (no SARIF
+  # artifact), so no sarif input.
+  pr-comment:
+    name: PR gate comment
+    needs: build
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' }}
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/pr-gate-comment.yml@7659e242a21d2314059ac391d8a215dbe09882a7 # BuildReports PR #23 merge
+    with:
+      manifest-artifact: reports-input
+      reports-url: https://hassanragai.dev/BuildReports/essentials/
+      sonar-host-url: ${{ vars.SONAR_HOST_URL }}
+      sonar-project-key: ${{ vars.SONAR_PROJECT_KEY }}
+    secrets:
+      sonar-token: ${{ secrets.SONAR_TOKEN }}
+
   # Pushes the packages build packed and uploaded. Runs only after a fully green build (tests and
   # quality gate), so a red run never publishes. Dev/UAT go to GitHub Packages.
   publish:
@@ -655,6 +742,7 @@ jobs:
         with:
           name: packages-${{ github.ref_name }}-${{ github.run_number }}
           path: artifacts/packages
+
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -706,13 +794,19 @@ jobs:
     timeout-minutes: 10
     environment: nuget-org
     permissions:
-      id-token: write   # OIDC token for nuget.org trusted publishing (Prod)
+      id-token: write
+      contents: write   # OIDC token for nuget.org trusted publishing (Prod)
     steps:
       - name: Download packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packages-${{ github.ref_name }}-${{ github.run_number }}
           path: artifacts/packages
+      - name: Download SBOM
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom-${{ github.ref_name }}-${{ github.run_number }}
+          path: artifacts/sbom
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -801,6 +895,51 @@ jobs:
           push_pkg "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$PUBLISH_LAYERRESPONSE"
           push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$PUBLISH_APIRESPONSES"
           push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$PUBLISH_EXCEPTIONHANDLERS"
+
+      # Mirror the published packages onto the GitHub release for this
+      # version (tag v<LayerResponse version>, the bundle headline):
+      # nuget.org stays the canonical channel; the release assets are the
+      # exact .nupkg bytes this run pushed, plus the SBOM, for manual or
+      # offline installs and provenance. Creates the release when absent;
+      # re-runs skip assets that already exist, so this step is idempotent
+      # alongside the decide step.
+      - name: Attach packages to GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.package_version }}
+          APIRESPONSES_VERSION: ${{ needs.build.outputs.apiresponses_version }}
+          EXCEPTIONHANDLERS_VERSION: ${{ needs.build.outputs.exceptionhandlers_version }}
+        run: |
+          tag="v$VERSION"
+          api="https://api.github.com/repos/$REPO"
+          rel=$(mktemp)
+          code=$(curl -sS -o "$rel" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api/releases/tags/$tag") || code=000
+          if [ "$code" = "404" ]; then
+            echo "No release $tag yet - creating it."
+            code=$(curl -sS -o "$rel" -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$api/releases" -d "{\"tag_name\":\"$tag\",\"name\":\"ZhEaIsNsAaBn.Essentials $tag\",\"generate_release_notes\":true}") || code=000
+            if [ "$code" != "201" ]; then echo "::error::Release creation failed (HTTP $code)."; cat "$rel"; exit 1; fi
+          elif [ "$code" != "200" ]; then
+            echo "::error::Could not read release $tag (HTTP $code)."; cat "$rel"; exit 1
+          fi
+          upload_url=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['upload_url'].split('{')[0])" "$rel")
+          existing=$(python3 -c "import json,sys; print(' '.join(a['name'] for a in json.load(open(sys.argv[1])).get('assets', [])))" "$rel")
+          upload_asset() {
+            local file="$1" name="$2"
+            case " $existing " in
+              *" $name "*) echo "Asset $name already on release $tag - skipping."; return 0 ;;
+            esac
+            local out code
+            out=$(mktemp)
+            code=$(curl -sS -o "$out" -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$file" "$upload_url?name=$name") || code=000
+            if [ "$code" != "201" ]; then echo "::error::Upload of $name failed (HTTP $code)."; cat "$out"; exit 1; fi
+            echo "Uploaded $name to release $tag."
+          }
+          upload_asset "artifacts/packages/ZhEaIsNsAaBn.LayerResponse.$VERSION.nupkg" "ZhEaIsNsAaBn.LayerResponse.$VERSION.nupkg"
+          upload_asset "artifacts/packages/ZhEaIsNsAaBn.AspNetCore.APIResponses.$APIRESPONSES_VERSION.nupkg" "ZhEaIsNsAaBn.AspNetCore.APIResponses.$APIRESPONSES_VERSION.nupkg"
+          upload_asset "artifacts/packages/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.$EXCEPTIONHANDLERS_VERSION.nupkg" "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.$EXCEPTIONHANDLERS_VERSION.nupkg"
+          upload_asset "artifacts/sbom/manifest.spdx.json" "ZhEaIsNsAaBn.Essentials.$VERSION.spdx.json"
 
   # Reports and docs publishing, through the reusable publisher in ZhEaIsNsAaBn.BuildReports
   # (docs/PUBLISHER.md there): each publish job downloads the site artifact this build made,

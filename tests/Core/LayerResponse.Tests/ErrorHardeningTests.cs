@@ -80,7 +80,7 @@ public class ErrorHardeningTests
     [ Test ]
     public void Error_OwnsItsArgumentsCopy()
     {
-        var arguments = new Dictionary<string, object?> { [ "Field" ] = "Email" };
+        var arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email" };
         var error     = new Error( "ValidationFailed", "Validation failed" ) { Arguments = arguments };
         var set       = new HashSet<Error> { error };
 
@@ -100,7 +100,7 @@ public class ErrorHardeningTests
     [ Test ]
     public void Error_OwnsItsAdditionalDataCopy()
     {
-        var data  = new Dictionary<string, object> { [ "TraceId" ] = "abc" };
+        var data  = new Dictionary<string, object>( StringComparer.Ordinal ) { [ "TraceId" ] = "abc" };
         var error = new Error( "Boom", "Boom", additionalData: data );
 
 
@@ -118,7 +118,7 @@ public class ErrorHardeningTests
     [ Test ]
     public void Error_WithExpression_AlsoCopiesArguments()
     {
-        var arguments = new Dictionary<string, object?> { [ "Field" ] = "Email" };
+        var arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = "Email" };
 
 
         var error = CommonErrors.NotFound with { Arguments = arguments };

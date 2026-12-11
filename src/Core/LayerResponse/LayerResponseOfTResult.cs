@@ -13,7 +13,7 @@ namespace ZhEaIsNsAaBn.Utilities;
 /// Read the value with <see cref="TryGetResult"/> or by deconstructing, so a failure is never silently read as a value.
 /// </summary>
 /// <remarks>
-/// There is no implicit conversion from a response to its value. <c>0</c> and <c>false</c> are real answers, not empty
+/// There is no implicit conversion from a response to its value. <c>0</c> and <see langword="false"/> are real answers, not empty
 /// results; <see cref="IsFailureOrEmpty"/> covers failure plus <see langword="null"/>, empty-string and
 /// empty-collection successes.
 /// </remarks>
@@ -55,7 +55,7 @@ public class LayerResponse< TResult > : LayerResponse
 
     /// <summary>
     /// Whether the operation failed, or succeeded with no value: <see langword="null"/>, an empty string, or an empty
-    /// collection or sequence. A default value such as <c>0</c> or <c>false</c> is a real answer and does not count as
+    /// collection or sequence. A default value such as <c>0</c> or <see langword="false"/> is a real answer and does not count as
     /// empty. May enumerate an <see cref="IEnumerable"/> result once, but never executes an <see cref="IQueryable"/>
     /// (a queryable counts as not empty). Not serialized, so writing a response never runs this check.
     /// </summary>
@@ -63,9 +63,8 @@ public class LayerResponse< TResult > : LayerResponse
     public bool IsFailureOrEmpty => IsFailure || Result is null || IsEmptyValue( Result );
 
     private static bool IsEmptyValue( TResult result ) =>
-        result is string { Length: 0 } ||
-        result is ICollection { Count: 0 } ||
-        result is IEnumerable sequence && sequence is not IQueryable && !sequence.Cast<object>().Any();
+        result is string { Length: 0 } or ICollection { Count: 0 } ||
+        ( result is IEnumerable sequence && sequence is not IQueryable && !sequence.Cast<object>().Any() );
 
 
     /// <summary>Tries to get the value, so a failure is never silently read as a value.</summary>
@@ -95,7 +94,7 @@ public class LayerResponse< TResult > : LayerResponse
     /// <returns>A failed response.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
-    public static LayerResponse<TResult> Failure( Error error, TResult? result = default ) => new( false, error, result );
+    public static LayerResponse<TResult> Failure( Error error, TResult? result = default ) => new( isSuccess: false, error, result );
 
     /// <summary>Creates a failed response. The list is copied.</summary>
     /// <param name="errors">The errors; at least one real error.</param>
@@ -104,7 +103,7 @@ public class LayerResponse< TResult > : LayerResponse
     /// <exception cref="ArgumentNullException"><paramref name="errors"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="errors"/> contains a <see langword="null"/> error.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="errors"/> is empty or contains <see cref="Error.None"/>.</exception>
-    public static LayerResponse<TResult> Failure( IReadOnlyList<Error> errors, TResult? result = default ) => new( false, errors, result );
+    public static LayerResponse<TResult> Failure( IReadOnlyList<Error> errors, TResult? result = default ) => new( isSuccess: false, errors, result );
 
     /// <summary>Creates a failed response with the errors of another response.</summary>
     /// <param name="layerResponse">The failed response to copy errors from.</param>
@@ -117,7 +116,7 @@ public class LayerResponse< TResult > : LayerResponse
         ArgumentNullException.ThrowIfNull( layerResponse );
 
 
-        return new( false, layerResponse.Errors, result );
+        return new( isSuccess: false, layerResponse.Errors, result );
     }
 
     /// <summary>Creates a failed response with the errors of another typed response.</summary>
@@ -132,18 +131,20 @@ public class LayerResponse< TResult > : LayerResponse
         ArgumentNullException.ThrowIfNull( layerResponse );
 
 
-        return new( false, layerResponse.Errors, result );
+        return new( isSuccess: false, layerResponse.Errors, result );
     }
 
     /// <summary>Creates a successful response.</summary>
     /// <param name="result">The value.</param>
     /// <returns>A successful response.</returns>
-    public static LayerResponse<TResult> Success( TResult? result = default ) => new( true, Error.None, result );
+    public static LayerResponse<TResult> Success( TResult? result = default ) => new( isSuccess: true, Error.None, result );
 
     /// <summary>Copies the outcome into a plain <see cref="LayerResponse"/>.</summary>
     /// <param name="result">The response to copy.</param>
     /// <returns>Success, or failure with the same errors.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="result"/> is <see langword="null"/>.</exception>
+    [ SuppressMessage( "Roslynator", "RCS1158:Static member in generic type should use a type parameter",
+        Justification = "ToLayerResponse copies a plain response into the generic one; the factory surface on the generic type is the API (same rationale as the MA0018/CA1000 pin)." ) ]
     public static LayerResponse ToLayerResponse( LayerResponse result )
     {
         ArgumentNullException.ThrowIfNull( result );

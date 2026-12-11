@@ -25,7 +25,7 @@ namespace ZhEaIsNsAaBn.AspNetCore.APIResponses;
 /// </example>
 public sealed class APIResponsesSettings
 {
-    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCodes = new Dictionary<string, HttpStatusCode>
+    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCodes = new Dictionary<string, HttpStatusCode>( StringComparer.OrdinalIgnoreCase )
                                                                                          {
                                                                                              [ "ValidationFailed" ]          = HttpStatusCode.BadRequest,
                                                                                              [ "Unauthorized" ]              = HttpStatusCode.Unauthorized,
@@ -41,10 +41,10 @@ public sealed class APIResponsesSettings
                                                                                              [ "Undocumented" ]              = HttpStatusCode.InternalServerError,
                                                                                              [ "BadGateway" ]                = HttpStatusCode.BadGateway,
                                                                                              [ "Unavailable" ]               = HttpStatusCode.ServiceUnavailable,
-                                                                                             [ "GatewayTimeout" ]            = HttpStatusCode.GatewayTimeout
+                                                                                             [ "GatewayTimeout" ]            = HttpStatusCode.GatewayTimeout,
                                                                                          }.ToFrozenDictionary( StringComparer.OrdinalIgnoreCase );
 
-    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCategories = new Dictionary<string, HttpStatusCode>
+    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCategories = new Dictionary<string, HttpStatusCode>( StringComparer.OrdinalIgnoreCase )
                                                                                               {
                                                                                                   [ "Validation" ]      = HttpStatusCode.BadRequest,
                                                                                                   [ "Business" ]        = HttpStatusCode.BadRequest,
@@ -54,7 +54,7 @@ public sealed class APIResponsesSettings
                                                                                                   [ "Availability" ]    = HttpStatusCode.ServiceUnavailable,
                                                                                                   [ "DatabaseError" ]   = HttpStatusCode.InternalServerError,
                                                                                                   [ "Unknown" ]         = HttpStatusCode.InternalServerError,
-                                                                                                  [ "Exception" ]       = HttpStatusCode.InternalServerError
+                                                                                                  [ "Exception" ]       = HttpStatusCode.InternalServerError,
                                                                                               }.ToFrozenDictionary( StringComparer.OrdinalIgnoreCase );
 
     private readonly Dictionary<string, HttpStatusCode> _categories = new( StringComparer.OrdinalIgnoreCase );

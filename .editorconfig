@@ -902,6 +902,17 @@ dotnet_diagnostic.S9129.severity = suggestion
 dotnet_diagnostic.S101.severity = none
 dotnet_diagnostic.S1135.severity = none
 
+# Generic house types live in *OfT*.cs files (LayerResponseOfTResult.cs,
+# BaseResponseOfT.cs): the OfT suffix is the house file-naming pattern that
+# distinguishes the generic type's file from the non-generic one, so the
+# file-name-matches-type-name rule (MA0048) does not apply to them. The
+# named static factories on the generic types are the API surface, so the
+# deprecated MA0018 (duplicates CA1000, already suppressed with the
+# wire-envelope rationale) does not apply to them either.
+[**/*OfT*.cs]
+dotnet_diagnostic.MA0048.severity = none
+dotnet_diagnostic.MA0018.severity = none
+
 # Error.cs keeps an explicit _code backing field: the constructor writes it directly
 # so Error.None can carry the empty code the init setter rejects. An auto property
 # (IDE0032) cannot express that split.

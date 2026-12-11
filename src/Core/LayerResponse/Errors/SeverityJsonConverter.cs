@@ -12,7 +12,7 @@ public sealed class SeverityJsonConverter : JsonConverter<Severity>
     /// <param name="reader">The JSON reader, positioned on the severity value.</param>
     /// <param name="typeToConvert">Always <see cref="Severity"/>.</param>
     /// <param name="options">The serializer options.</param>
-    /// <returns>The matching severity; <see cref="Severity.Unknown"/> for <c>null</c>, <c>""</c> or <c>"Unknown"</c>. Names match case-insensitively.</returns>
+    /// <returns>The matching severity; <see cref="Severity.Unknown"/> for <see langword="null"/>, <c>""</c> or <c>"Unknown"</c>. Names match case-insensitively.</returns>
     /// <exception cref="JsonException">The JSON value is not a string.</exception>
     public override Severity? Read( ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options )
     {

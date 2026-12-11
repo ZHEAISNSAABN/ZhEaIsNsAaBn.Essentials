@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1
+Analyzer cleanup from the SlopThreshold 2.3.0 adoption (named arguments, trailing commas, documentation fixes). No API or behavior changes.
+
 ## 0.9.0
 
 First public release, ported from `ZhEaIsNsAaBn.Libraries.V1` and adapted to Essentials `Error` / `CommonErrors`.
