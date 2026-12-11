@@ -9,6 +9,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-all</AnalysisLevel>
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
     <AnalysisModeSecurity>latest-all</AnalysisModeSecurity>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NuGetAuditMode>all</NuGetAuditMode>
@@ -58,6 +59,14 @@
     <!-- Each package ships its own README.md (STYLE_GUIDE S11), next to its .csproj -->
     <None Include="$(MSBuildProjectDirectory)\README.md" Pack="true" PackagePath="\" Visible="false" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- SlopThreshold pack analyzers (guide v2.3.2 adoption). Analyzer-only
+       packages: PrivateAssets=all keeps them out of package dependencies. -->
+  <ItemGroup>
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
+    <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" />
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

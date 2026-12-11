@@ -25,7 +25,7 @@ namespace ZhEaIsNsAaBn.AspNetCore.APIResponses;
 /// </example>
 public sealed class APIResponsesSettings
 {
-    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCodes = new Dictionary<string, HttpStatusCode>
+    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCodes = new Dictionary<string, HttpStatusCode>( StringComparer.OrdinalIgnoreCase )
                                                                                          {
                                                                                              [ "ValidationFailed" ]          = HttpStatusCode.BadRequest,
                                                                                              [ "Unauthorized" ]              = HttpStatusCode.Unauthorized,
@@ -44,7 +44,7 @@ public sealed class APIResponsesSettings
                                                                                              [ "GatewayTimeout" ]            = HttpStatusCode.GatewayTimeout
                                                                                          }.ToFrozenDictionary( StringComparer.OrdinalIgnoreCase );
 
-    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCategories = new Dictionary<string, HttpStatusCode>
+    private static readonly FrozenDictionary<string, HttpStatusCode> _defaultCategories = new Dictionary<string, HttpStatusCode>( StringComparer.OrdinalIgnoreCase )
                                                                                               {
                                                                                                   [ "Validation" ]      = HttpStatusCode.BadRequest,
                                                                                                   [ "Business" ]        = HttpStatusCode.BadRequest,

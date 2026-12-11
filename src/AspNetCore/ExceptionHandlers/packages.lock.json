@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
+      "Meziantou.Analyzer": {
+        "type": "Direct",
+        "requested": "[3.0.344, )",
+        "resolved": "3.0.344",
+        "contentHash": "SoujFQ4sDV+tx0NzVKq6mfjpguPJHySmylKoSJvh/FlHc38Dd4R43a9kNF1zH8inxtB40pzkbgUuk5Sk2l3PWA=="
+      },
       "Microsoft.SourceLink.GitHub": {
         "type": "Direct",
         "requested": "[11.0.101, )",
@@ -12,6 +18,18 @@
           "Microsoft.SourceLink.Common": "11.0.101",
           "System.IO.Hashing": "11.0.1"
         }
+      },
+      "Roslynator.Analyzers": {
+        "type": "Direct",
+        "requested": "[5.0.1, )",
+        "resolved": "5.0.1",
+        "contentHash": "sCZ0Di4B937wKa9pwKbdsE6Njr8A/FdCLw28+yDKyMaDZ/f8JWxcFn6NOCukzKhCG/eA6M2DbXlKkrPi0g0lIA=="
+      },
+      "SonarAnalyzer.CSharp": {
+        "type": "Direct",
+        "requested": "[10.37.0.15768, )",
+        "resolved": "10.37.0.15768",
+        "contentHash": "73Qo5UF1HSCwUGqiZ9XOKXWNRAe3WN8dfsj3pWIi5oIuenY1Uo9WuMinGibs3up9zcJ5CFk5Ex/Ei/S17mcBvg=="
       },
       "Microsoft.Build.Tasks.Git": {
         "type": "Transitive",
@@ -34,7 +52,7 @@
       "zheaisnsaabn.aspnetcore.apiresponses": {
         "type": "Project",
         "dependencies": {
-          "ZhEaIsNsAaBn.LayerResponse": "[0.9.0-dev-0001, )"
+          "ZhEaIsNsAaBn.LayerResponse": "[0.9.1-dev-0001, )"
         }
       },
       "zheaisnsaabn.layerresponse": {
@@ -42,6 +60,12 @@
       }
     },
     "net8.0": {
+      "Meziantou.Analyzer": {
+        "type": "Direct",
+        "requested": "[3.0.344, )",
+        "resolved": "3.0.344",
+        "contentHash": "SoujFQ4sDV+tx0NzVKq6mfjpguPJHySmylKoSJvh/FlHc38Dd4R43a9kNF1zH8inxtB40pzkbgUuk5Sk2l3PWA=="
+      },
       "Microsoft.SourceLink.GitHub": {
         "type": "Direct",
         "requested": "[11.0.101, )",
@@ -52,6 +76,18 @@
           "Microsoft.SourceLink.Common": "11.0.101",
           "System.IO.Hashing": "11.0.1"
         }
+      },
+      "Roslynator.Analyzers": {
+        "type": "Direct",
+        "requested": "[5.0.1, )",
+        "resolved": "5.0.1",
+        "contentHash": "sCZ0Di4B937wKa9pwKbdsE6Njr8A/FdCLw28+yDKyMaDZ/f8JWxcFn6NOCukzKhCG/eA6M2DbXlKkrPi0g0lIA=="
+      },
+      "SonarAnalyzer.CSharp": {
+        "type": "Direct",
+        "requested": "[10.37.0.15768, )",
+        "resolved": "10.37.0.15768",
+        "contentHash": "73Qo5UF1HSCwUGqiZ9XOKXWNRAe3WN8dfsj3pWIi5oIuenY1Uo9WuMinGibs3up9zcJ5CFk5Ex/Ei/S17mcBvg=="
       },
       "Microsoft.Build.Tasks.Git": {
         "type": "Transitive",
@@ -74,7 +110,7 @@
       "zheaisnsaabn.aspnetcore.apiresponses": {
         "type": "Project",
         "dependencies": {
-          "ZhEaIsNsAaBn.LayerResponse": "[0.9.0-dev-0001, )"
+          "ZhEaIsNsAaBn.LayerResponse": "[0.9.1-dev-0001, )"
         }
       },
       "zheaisnsaabn.layerresponse": {

@@ -1,8 +1,9 @@
 # SlopThreshold checkers (zh), pinned exactly with hashes (ST-DEP-04).
-# Evidence: 2.2.0.dev27 is the release carrying guide v2.2 (266 rules, Security
-# Tier 1) and the pip model (SlopThreshold PR #35), published 2026-12-03.
+# Evidence: 2.3.0 is the first stable release carrying guide v2.3.2
+# (287 rules), published on PyPI 2026-12-10. Hashes re-verified against
+# https://pypi.org/pypi/slopthreshold/2.3.0/json on 2026-12-11.
 # Bump procedure: set the new version, replace both hashes with the PyPI digests
 # for that version (wheel + sdist), re-run scripts/install-tools.sh + zh doctor.
-slopthreshold==2.2.0.dev27 \
-    --hash=sha256:0f2d73122c1f101eb0f85bec2a646de392eaf88bb87597d4737f4e6853e4ffca \
-    --hash=sha256:b52e82240f3e4eda1ea25e9192fce6226ab5755e442cb8c79993a5d0c0ff75f4
+slopthreshold==2.3.0 \
+    --hash=sha256:245d4a5d455d88a1e643e23184a958d965db888696d1756d94de33c536b6af08 \
+    --hash=sha256:09f7d17df3411a74c9a411fd15c9f035812d534092c2bdf0c80acec9de11b58c

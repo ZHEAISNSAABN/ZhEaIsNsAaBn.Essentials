@@ -1,6 +1,6 @@
 namespace ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers;
 
-/// Compiled log messages for the handlers (CA1848).
+/// <summary>Compiled log messages for the handlers (CA1848).</summary>
 internal static partial class Log
 {
     [ LoggerMessage( EventId = 1, Level = LogLevel.Error, Message = "JSON deserialization error occurred for request {RequestPath} with method {RequestMethod}. TraceId: {TraceId}" ) ]
