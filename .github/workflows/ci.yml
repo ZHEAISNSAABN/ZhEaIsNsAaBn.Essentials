@@ -501,6 +501,64 @@ jobs:
           path: artifacts/coverage
           if-no-files-found: ignore
 
+      # PR gate manifest: the shared pr-gate-comment workflow (BuildReports)
+      # renders its comment from this file. Kept separate from the reports
+      # manifest below (push-only, feeds the reports site): the gate verdict
+      # must count the zh outcome as a report row - the site manifest carries
+      # zh only as a badge, and the renderer verdict reads reports[].
+      - name: Write PR gate manifest
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          ZH_OUTCOME: ${{ steps.zh.outcome }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          case "$TEST_OUTCOME" in
+            success) test_status=pass; test_summary="All tests passed" ;;
+            failure) test_status=fail; test_summary="Tests failed - see the CI run for details" ;;
+            *) test_status=skip; test_summary="Tests did not run" ;;
+          esac
+          case "$ZH_OUTCOME" in
+            success) zh_status=pass; zh_summary="zh gate passing" ;;
+            failure) zh_status=fail; zh_summary="zh gate failing" ;;
+            *) zh_status=skip; zh_summary="zh gate did not run" ;;
+          esac
+          COVERAGE_FILE="$(find artifacts/test-results -name coverage.cobertura.xml -print -quit 2>/dev/null || true)"
+          COVERAGE_PERCENT=""
+          if [ -n "$COVERAGE_FILE" ]; then
+            RATE="$(grep -o 'line-rate="[0-9.]*"' "$COVERAGE_FILE" | head -1 | cut -d'"' -f2)"
+            if [ -n "$RATE" ]; then
+              COVERAGE_PERCENT="$(awk -v r="$RATE" 'BEGIN { printf "%.1f", r * 100 }')"
+            fi
+          fi
+          mkdir -p artifacts/reports-input
+          jq -n \
+            --arg version "$VERSION" \
+            --arg commit "$HEAD_SHA" \
+            --arg test_status "$test_status" \
+            --arg test_summary "$test_summary" \
+            --arg zh_status "$zh_status" \
+            --arg zh_summary "$zh_summary" \
+            --arg coverage_percent "$COVERAGE_PERCENT" \
+            '{project: {name: "ZhEaIsNsAaBn.Essentials", commit: $commit, version: $version},
+              reports: [{slug: "unit-tests", title: "Unit tests", status: $test_status,
+                         summary: $test_summary},
+                        {slug: "slopthreshold", title: "SlopThreshold gate", status: $zh_status,
+                         summary: $zh_summary}],
+              coverage: (if $coverage_percent == "" then {}
+                         else {percent: ($coverage_percent | tonumber), threshold: 0} end)}' \
+            > artifacts/reports-input/manifest.json
+
+      - name: Upload PR gate manifest
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-input
+          path: artifacts/reports-input/manifest.json
+          if-no-files-found: ignore
+
       # Reports site: built by the publisher's build-reports action (zhpublish) from the
       # manifest below - the Sunset landing with the branch switcher, the coverage card
       # and report (ReportGenerator output incl. its badges), the static SonarQube
@@ -638,6 +696,35 @@ jobs:
           else
             echo "status=failed" >> "$GITHUB_OUTPUT"
           fi
+
+  # The agreed PR feedback loop: one gate summary comment per PR, updated in
+  # place on every push (per-check results + Sonar measures), rendered by the
+  # shared pr-gate-comment workflow in BuildReports - the renderer runs from
+  # the pinned BuildReports SHA, never from the PR under review. Same-repo
+  # PRs only (fork tokens are read-only). Dependabot PRs are excluded: their
+  # token is read-only too, so the comment post would fail. !cancelled()
+  # keeps the comment on red builds - a failing gate is exactly when the
+  # verdict belongs on the PR. CodeQL here is default setup (no SARIF
+  # artifact), so no sarif input.
+  pr-comment:
+    name: PR gate comment
+    needs: build
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' }}
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/pr-gate-comment.yml@7659e242a21d2314059ac391d8a215dbe09882a7 # BuildReports PR #23 merge
+    with:
+      manifest-artifact: reports-input
+      reports-url: https://hassanragai.dev/BuildReports/essentials/
+      sonar-host-url: ${{ vars.SONAR_HOST_URL }}
+      sonar-project-key: ${{ vars.SONAR_PROJECT_KEY }}
+    secrets:
+      sonar-token: ${{ secrets.SONAR_TOKEN }}
 
   # Pushes the packages build packed and uploaded. Runs only after a fully green build (tests and
   # quality gate), so a red run never publishes. Dev/UAT go to GitHub Packages.
