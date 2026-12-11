@@ -22,6 +22,8 @@ public class BaseResponse
     public int Status { get; set; }
 
     /// <summary>The errors; <see langword="null"/> on success.</summary>
+    [ SuppressMessage( "Design", "MA0016:Prefer using collection abstraction instead of implementation",
+                       Justification = "BaseResponse is the JSON wire envelope: Errors stays a concrete List<Error> with a setter for serialization, the same recorded decision behind the CA1002/CA2227 NoWarn in this project's csproj." ) ]
     public List<Error>? Errors { get; set; }
 
     /// <summary>An optional message for the caller.</summary>
@@ -144,6 +146,6 @@ public class BaseResponse
     private static Error HttpStatusError( int status )
         => new( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                {
-                   Arguments = new Dictionary<string, object?> { [ "Status" ] = status }
+                   Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = status },
                };
 }

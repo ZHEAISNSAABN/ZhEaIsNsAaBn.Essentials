@@ -1,5 +1,10 @@
 <Project>
 
+  <!-- Chain to the repo-root targets (pack test relaxations, ST-TEST-10):
+       MSBuild imports only the nearest Directory.Build.targets, so without
+       this import the root relaxations would not reach test projects. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
   <!-- Test method names use the Given_When_Then style with underscores (STYLE_GUIDE S8),
        e.g. Success_HasNoErrors_AndConvertsToErrorNone. CA1707 forbids underscores in
        identifiers, so it is suppressed for test projects only - library code keeps it. -->

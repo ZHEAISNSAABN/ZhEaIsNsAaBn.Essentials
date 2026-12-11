@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1
+Analyzer cleanup from the SlopThreshold 2.3.0 adoption (named arguments, documentation fixes). No API or behavior changes. LayerResponse dependency moves to 0.9.2.
+
 ## 0.9.0
 
 First public release, ported from `ZhEaIsNsAaBn.Libraries.V1` and adapted to Essentials `Error` / `CommonErrors`.

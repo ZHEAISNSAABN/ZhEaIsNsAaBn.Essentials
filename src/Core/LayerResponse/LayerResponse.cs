@@ -101,7 +101,7 @@ public class LayerResponse
     /// <returns>A failed response.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
-    public static LayerResponse Failure( Error error ) => new( false, error );
+    public static LayerResponse Failure( Error error ) => new( isSuccess: false, error );
 
     /// <summary>Creates a failed response. The list is copied.</summary>
     /// <param name="errors">The errors; at least one real error.</param>
@@ -109,11 +109,11 @@ public class LayerResponse
     /// <exception cref="ArgumentNullException"><paramref name="errors"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="errors"/> contains a <see langword="null"/> error.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="errors"/> is empty or contains <see cref="Error.None"/>.</exception>
-    public static LayerResponse Failure( IReadOnlyList<Error> errors ) => new( false, errors );
+    public static LayerResponse Failure( IReadOnlyList<Error> errors ) => new( isSuccess: false, errors );
 
     /// <summary>Creates a successful response.</summary>
     /// <returns>A successful response.</returns>
-    public static LayerResponse Success() => new( true, Error.None );
+    public static LayerResponse Success() => new( isSuccess: true, Error.None );
 
     /// <summary>Copies the outcome into a <see cref="LayerResponse{TResult}"/> with no value.</summary>
     /// <typeparam name="TResult">The value type of the new response.</typeparam>

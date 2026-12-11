@@ -19,6 +19,10 @@ public static class APIExceptionHandlersRegistration
     /// <param name="services">The service collection.</param>
     /// <returns>The builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
-    /// <example><code>services.AddCustomExceptionHandlers().WithHandler&lt;MyHandler&gt;().Build();</code></example>
+    /// <example>
+    /// <code>
+    /// services.AddCustomExceptionHandlers().WithHandler&lt;MyHandler&gt;().Build();
+    /// </code>
+    /// </example>
     public static IExceptionHandlersBuilder AddCustomExceptionHandlers( this IServiceCollection services ) => new ExceptionHandlersBuilder( services );
 }

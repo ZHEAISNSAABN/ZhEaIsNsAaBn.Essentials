@@ -1,6 +1,6 @@
 # ZhEaIsNsAaBn.Essentials - Style Guide
 
-This project adopts the Generalized Style Guide v2.2. Project rules below
+This project adopts the Generalized Style Guide v2.3.2. Project rules below
 are this repo's facts and local decisions; override and bypass tags live in
 "Generalized guide overrides" and nowhere else. Enforcement: editorconfig
 pack severities in `.editorconfig` (tests relaxations in
@@ -21,7 +21,31 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 - OVERRIDE ST-SEC-16: SonarQube taint/security rules in the CI gate, plus gitleaks and zizmor steps — CodeQL is unavailable under private repo licensing.
 - decision: NUnit3TestAdapter 6.3.1 (ST-DEP-03); 6.4.0 released 2026-12-02, bump evaluated with the NUnit 5 move - review: 2027-03-01
 - Local pins kept from before adoption: S101 and S1135 severities are `none` in `.editorconfig` (TODO tracking is handled by the Sonar multicriteria ignore in CI); the Sonar server profile still analyses both.
+- Local pin (guide v2.3.2 adoption, 2026-12-11): MA0048 (file name must match type name) is `none` for `*OfT*.cs` files in `.editorconfig` — generic house types live in `LayerResponseOfTResult.cs` / `BaseResponseOfT.cs`, where the OfT suffix distinguishes the generic type's file from the non-generic one.
+- Local pin (branch-gate fix, 2026-12-11): MA0018 (static members on generic types) is `none` for `*OfT*.cs` files in `.editorconfig` — the rule is deprecated in favour of CA1000, which APIResponses already suppresses with the wire-envelope rationale, and the named static factories (`Success`, `Failure`, `Ok`, `BadRequest`, ...) on `LayerResponse<TResult>` / `BaseResponse<T>` are the API surface, not an accident. RCS1158 on `LayerResponse<TResult>.ToLayerResponse` is suppressed on the member with the same justification. MA0190 (GeneratedRegex partial property) is suppressed on `ErrorLocalizer.Placeholder` because partial-property GeneratedRegex does not compile on the net8.0 target (CS0592/CS9248); revisit when net8.0 drops. Approver: Hassan; review: 2027-06-01.
 - Multi-target `net8.0;net10.0` stays until no consuming app is on .NET 8 (project fact below); the generalized guide's net10 default applies to new packages.
+
+## Project facts
+
+- **Purpose:** the thin, essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
+- **Stack:** .NET 8 + .NET 10 class libraries; no database, no frontend.
+- **Deployment:** NuGet packages only - no runtime deployment, and library code handles no user data (ST-PRIV-03).
+- **Auth:** not applicable - the libraries do not authenticate; the ASP.NET Core packages only shape and localize error responses (ST-SEC-13).
+- **Tenancy:** not applicable - stateless building blocks, no tenant data.
+
+## Project rules (generalized-guide prompts)
+
+- **Transport (ST-MSG-04):** none - no messaging in this repo.
+- **API versioning (ST-API-05):** package SemVer; public API changes follow the versioning rules in section 9.
+- **Caching (ST-PAT-07):** none - no caches in library code.
+- **Money (ST-MONEY-02):** no money handling.
+- **Time (ST-TIME-03):** instants only; no calendar recurrence.
+
+## Working in adopted code
+
+- Touchpoints on grandfathered code are additive-only. Reuse by duplication first; extracting shared code from grandfathered files needs explicit approval recorded here.
+- Mirrored copies (for example a copied test project beside the original) carry a byte-parity assertion test, or they drift.
+- Package versions live in `Directory.Packages.props` (central management, section 0). Inline `PackageReference` versions are migration debt: `zh adopt --migrate-cpm` centralizes them.
 
 > **Single source of truth** for this repo. If code and this guide disagree, the guide wins.
 > Decisions that shape this guide are recorded in the pull requests that made them.

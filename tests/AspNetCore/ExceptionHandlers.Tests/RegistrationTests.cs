@@ -12,13 +12,13 @@ public class RegistrationTests
     private static readonly Type[] _builtInsThenFallback =
     [
         typeof( JsonExceptionHandler ), typeof( BusinessExceptionHandler ), typeof( ExternalServiceExceptionHandler ),
-        typeof( FallbackExceptionHandler )
+        typeof( FallbackExceptionHandler ),
     ];
 
     private static readonly Type[] _withExtrasInCallOrder =
     [
         typeof( JsonExceptionHandler ), typeof( BusinessExceptionHandler ), typeof( ExternalServiceExceptionHandler ),
-        typeof( TeapotHandler ), typeof( OtherHandler ), typeof( FallbackExceptionHandler )
+        typeof( TeapotHandler ), typeof( OtherHandler ), typeof( FallbackExceptionHandler ),
     ];
 
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -40,7 +41,7 @@ public class StatusMappingTests
         yield return Case( "Anything", "General", HttpStatusCode.BadRequest );
 
 
-        static TestCaseData Case( string code, string type, HttpStatusCode status ) => new TestCaseData( code, type, status ).SetName( $"Default_{code}_{type}_{(int) status}" );
+        static TestCaseData Case( string code, string type, HttpStatusCode status ) => new TestCaseData( code, type, status ).SetName( string.Create( CultureInfo.InvariantCulture, $"Default_{code}_{type}_{(int) status}" ) );
     }
 
 
@@ -80,7 +81,7 @@ public class StatusMappingTests
     {
         var error = new Error( APIResponsesSettings.HttpStatusErrorCode, "Http", "The request failed with HTTP status {Status}.", Severity.Medium )
                         {
-                            Arguments = new Dictionary<string, object?> { [ "Status" ] = 418 }
+                            Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Status" ] = 418 },
                         };
 
 
@@ -110,7 +111,7 @@ public class StatusMappingTests
         var unique     = (BaseResponse) LayerResponse.Failure( new Error( "UniqueConstraintViolation", "DatabaseError", "x", Severity.Medium ) );
 
 
-        void Register( IServiceCollection services ) => services.AddAPIResponses( s => s.MapCategory( "DatabaseError", HttpStatusCode.ServiceUnavailable ) );
+        static void Register( IServiceCollection services ) => services.AddAPIResponses( s => s.MapCategory( "DatabaseError", HttpStatusCode.ServiceUnavailable ) );
 
 
         await Assert.MultipleAsync( async () =>
