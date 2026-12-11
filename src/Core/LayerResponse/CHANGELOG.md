@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.2
+Analyzer cleanup from the SlopThreshold 2.3.0 adoption (named arguments, invariant-culture formatting, documentation fixes). No API or behavior changes.
+
 ## 0.9.1
 Documentation-only patch: the package README now points at the published `ZhEaIsNsAaBn.AspNetCore.APIResponses` companion (it previously described the companion as planned). No code or API changes.
 

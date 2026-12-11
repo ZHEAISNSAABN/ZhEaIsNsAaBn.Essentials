@@ -5,13 +5,13 @@
     <PackageId>ZhEaIsNsAaBn.AspNetCore.APIResponses</PackageId>
     <AssemblyName>ZhEaIsNsAaBn.AspNetCore.APIResponses</AssemblyName>
     <RootNamespace>ZhEaIsNsAaBn.AspNetCore.APIResponses</RootNamespace>
-    <VersionPrefix>0.9.0</VersionPrefix>
+    <VersionPrefix>0.9.1</VersionPrefix>
     <Title>APIResponses - LayerResponse to HTTP for ASP.NET Core</Title>
     <Description>Maps ZhEaIsNsAaBn.LayerResponse results to HTTP responses for ASP.NET Core: one BaseResponse envelope with status, coded errors, trace and transaction ids, error-code to HTTP-status mapping, and per-request error localization.</Description>
     <PackageTags>dotnet;csharp;aspnetcore;api;api-responses;http;result;result-pattern;error-handling;errors;problemdetails;localization;i18n;localized-errors;arabic;clean-architecture;zheaisnsaabn</PackageTags>
     <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/APIResponses/</PackageProjectUrl>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>First public release: BaseResponse envelope, LayerResponse to HTTP mapping with configurable error-code and category statuses, and request-culture error localization over LayerResponse message sources.</PackageReleaseNotes>
+    <PackageReleaseNotes>Analyzer cleanup from the SlopThreshold 2.3.0 adoption: named arguments and documentation fixes. No API or behavior changes from 0.9.0. Depends on LayerResponse 0.9.2.</PackageReleaseNotes>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- CA1000: static factories on BaseResponse<T> (Ok, BadRequest, FromValidation) are the house pattern, as on LayerResponse<TResult> (STYLE_GUIDE S3). -->
     <!-- CA1002/CA2227: Errors is List<Error> with a setter because BaseResponse is the JSON wire envelope consumers bind and serialize; LayerResponse.Errors stays IReadOnlyList. -->
