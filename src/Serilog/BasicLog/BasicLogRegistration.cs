@@ -145,7 +145,7 @@ public static class BasicLogRegistration
         if ( options.Buffered )
         {
             services.TryAddEnumerable( ServiceDescriptor.Singleton<IHostedService, BufferedRequestLogWriter>() );
-            services.TryAddSingleton( provider => (BufferedRequestLogWriter) provider.GetServices<IHostedService>()
+            services.TryAddSingleton( provider => provider.GetServices<IHostedService>()
                                                                                        .OfType<BufferedRequestLogWriter>()
                                                                                        .First() );
         }

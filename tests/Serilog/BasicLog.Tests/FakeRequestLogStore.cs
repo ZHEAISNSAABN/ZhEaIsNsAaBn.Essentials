@@ -19,6 +19,17 @@ internal sealed class FakeRequestLogStore : IRequestLogStore
     /// <summary>When true, every store call throws.</summary>
     public bool ThrowOnWrite { get; set; }
 
+    /// <summary>When true, only completions throw (inserts succeed).</summary>
+    public bool ThrowOnComplete { get; set; }
+
+    /// <summary>When set, inserts wait for this gate before recording (queue-overflow tests).</summary>
+    public TaskCompletionSource? InsertGate { get; set; }
+
+    private int _insertAttempts;
+
+    /// <summary>Insert calls started, including one currently held at <see cref="InsertGate"/>.</summary>
+    public int InsertAttempts => Volatile.Read( ref _insertAttempts );
+
     public IReadOnlyList<(Guid Id, RequestLogEntry Entry)> Inserts
     {
         get { lock ( _gate ) { return [ .._inserts ]; } }
@@ -36,8 +47,15 @@ internal sealed class FakeRequestLogStore : IRequestLogStore
     }
 
 
-    public Task<Guid> InsertAsync( RequestLogEntry entry, CancellationToken cancellationToken )
+    public async Task<Guid> InsertAsync( RequestLogEntry entry, CancellationToken cancellationToken )
     {
+        Interlocked.Increment( ref _insertAttempts );
+
+        if ( InsertGate is not null )
+        {
+            await InsertGate.Task.ConfigureAwait( false );
+        }
+
         if ( ThrowOnWrite )
         {
             throw new InvalidOperationException( "store is down" );
@@ -51,12 +69,12 @@ internal sealed class FakeRequestLogStore : IRequestLogStore
             _calls.Add( "insert" );
         }
 
-        return Task.FromResult( id );
+        return id;
     }
 
     public Task CompleteAsync( Guid id, RequestLogCompletion completion, CancellationToken cancellationToken )
     {
-        if ( ThrowOnWrite )
+        if ( ThrowOnWrite || ThrowOnComplete )
         {
             throw new InvalidOperationException( "store is down" );
         }

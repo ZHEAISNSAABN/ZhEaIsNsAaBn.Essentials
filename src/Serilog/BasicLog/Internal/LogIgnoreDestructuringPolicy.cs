@@ -93,7 +93,7 @@ internal sealed class LogIgnoreDestructuringPolicy : SerilogCore.IDestructuringP
         }
         catch ( Exception exception )
         {
-            return string.Create( CultureInfo.InvariantCulture, $"(getter threw {exception.GetType().Name})" );
+            return $"(getter threw {exception.GetType().Name})";
         }
     }
 

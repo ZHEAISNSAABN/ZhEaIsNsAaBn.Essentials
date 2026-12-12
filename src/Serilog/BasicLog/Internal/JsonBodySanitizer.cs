@@ -76,12 +76,9 @@ internal static class JsonBodySanitizer
                 break;
 
             case JsonArray array:
-                foreach ( var item in array )
+                foreach ( var item in array.Where( item => item is not null ) )
                 {
-                    if ( item is not null )
-                    {
-                        SanitizeNode( item, ElementType( type ), sensitiveNames );
-                    }
+                    SanitizeNode( item!, ElementType( type ), sensitiveNames );
                 }
 
                 break;

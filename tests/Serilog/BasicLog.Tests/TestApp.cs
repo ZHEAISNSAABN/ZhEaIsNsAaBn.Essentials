@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Text;
 using NUnit.Framework;
 
 namespace ZhEaIsNsAaBn.Serilog.BasicLog.Tests;
@@ -69,7 +71,7 @@ internal sealed class TestApp : IAsyncDisposable
         app.UseBasicRequestLogging();
         MapEndpoints( app );
 
-        await app.StartAsync();
+        await app.StartAsync( CancellationToken.None );
 
         return new TestApp( app, sink, store );
     }
@@ -82,13 +84,64 @@ internal sealed class TestApp : IAsyncDisposable
         app.MapGet( "/missing", () => Results.NotFound() );
         app.MapGet( "/health", () => Results.Ok( new { healthy = true } ) );
         app.MapGet( "/boom", (RequestDelegate) ( _ => throw new InvalidOperationException( "boom" ) ) );
+        app.MapGet( "/context", ( IRequestLogContext logContext ) =>
+            Results.Ok( new { logId = logContext.LogId, transId = logContext.TransId } ) );
+        app.MapGet( "/stream", WriteStreamAsync );
         app.MapPost( "/echo", async ( HttpContext context ) =>
         {
             using var reader = new StreamReader( context.Request.Body );
-            var       body   = await reader.ReadToEndAsync();
+            var       body   = await reader.ReadToEndAsync( context.RequestAborted );
 
             return Results.Ok( new { seekable = context.Request.Body.CanSeek, body } );
         } );
+    }
+
+
+    // Synchronous writes and the byte[] WriteAsync overload are deliberate: the capture stream
+    // must handle every Stream write path an endpoint can take, sync ones included.
+    [ System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1849:Call async methods when in an async method",
+                                                       Justification = "Sync stream paths are the behaviour under test (capture stream coverage)." ) ]
+    [ System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "S6966:Await WriteAsync instead",
+                                                       Justification = "Sync stream paths are the behaviour under test (capture stream coverage)." ) ]
+    [ System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1835:Prefer the Memory-based overloads",
+                                                       Justification = "The byte[] WriteAsync overload is the behaviour under test (capture stream coverage)." ) ]
+    private static async Task WriteStreamAsync( HttpContext context )
+    {
+        // Sync writes are the behaviour under test; TestServer disallows them by default.
+        context.Features.Get<IHttpBodyControlFeature>()!.AllowSynchronousIO = true;
+
+        var body = context.Response.Body;
+
+        body.Write( Encoding.UTF8.GetBytes( "sync-array;" ), 0, 11 );
+        body.Write( Encoding.UTF8.GetBytes( "sync-span;" ).AsSpan() );
+        await body.WriteAsync( Encoding.UTF8.GetBytes( "async-array;" ), 0, 12, context.RequestAborted );
+        await body.WriteAsync( Encoding.UTF8.GetBytes( "async-memory;" ).AsMemory(), context.RequestAborted );
+        body.Flush();
+        await body.FlushAsync( context.RequestAborted );
+
+        await body.WriteAsync( Encoding.UTF8.GetBytes( string.Join( ",", StreamMarkers( body ) ) ).AsMemory(),
+                               context.RequestAborted );
+    }
+
+    [ System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1849:Call async methods when in an async method",
+                                                       Justification = "Sync Read is the behaviour under test (capture stream coverage)." ) ]
+    private static List<string> StreamMarkers( Stream body )
+    {
+        var markers = new List<string>
+        {
+            body.CanRead ? "readable" : "not-readable",
+            body.CanSeek ? "seekable" : "not-seekable",
+            body.CanWrite ? "writable" : "not-writable",
+        };
+
+        try { _ = body.Length; } catch ( NotSupportedException ) { markers.Add( "no-length" ); }
+        try { _ = body.Position; } catch ( NotSupportedException ) { markers.Add( "no-position" ); }
+        try { body.Position = 0; } catch ( NotSupportedException ) { markers.Add( "no-seek-set" ); }
+        try { _ = body.Read( new byte[ 1 ], 0, 1 ); } catch ( NotSupportedException ) { markers.Add( "no-read" ); }
+        try { _ = body.Seek( 0, SeekOrigin.Begin ); } catch ( NotSupportedException ) { markers.Add( "no-seek" ); }
+        try { body.SetLength( 0 ); } catch ( NotSupportedException ) { markers.Add( "no-set-length" ); }
+
+        return markers;
     }
 
 
@@ -97,7 +150,7 @@ internal sealed class TestApp : IAsyncDisposable
     {
         using var request = new HttpRequestMessage( HttpMethod.Get, new Uri( path, UriKind.Relative ) );
 
-        return await Client.SendAsync( request );
+        return await Client.SendAsync( request, CancellationToken.None );
     }
 
     /// <summary>POST <paramref name="content"/> to <paramref name="path"/> through the test client.</summary>
@@ -105,7 +158,7 @@ internal sealed class TestApp : IAsyncDisposable
     {
         using var request = new HttpRequestMessage( HttpMethod.Post, new Uri( path, UriKind.Relative ) ) { Content = content };
 
-        return await Client.SendAsync( request );
+        return await Client.SendAsync( request, CancellationToken.None );
     }
 
 
@@ -136,7 +189,7 @@ internal sealed class TestApp : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await _app.StopAsync();
+        await _app.StopAsync( CancellationToken.None );
         await _app.DisposeAsync();
     }
 }

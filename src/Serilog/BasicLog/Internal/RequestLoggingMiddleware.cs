@@ -123,9 +123,8 @@ internal sealed class RequestLoggingMiddleware
             level = LogLevel.Warning;
         }
 
-        _logger.Log( level, failure,
-                     "HTTP {Method} {RouteTemplate} responded {StatusCode} in {ElapsedMilliseconds} ms",
-                     context.Request.Method, routeTemplate, statusCode, elapsedMilliseconds );
+        Log.RequestCompleted( _logger, level, failure, context.Request.Method, routeTemplate,
+                              statusCode, elapsedMilliseconds );
     }
 
 
@@ -156,7 +155,7 @@ internal sealed class RequestLoggingMiddleware
             return activity.TraceId.ToString();
         }
 
-        var traceparent = context.Request.Headers[ "traceparent" ].ToString();
+        var traceparent = context.Request.Headers.TraceParent.ToString();
         var parts       = traceparent.Split( '-' );
 
         // W3C traceparent trace ids are lowercase hex; anything else is not a valid traceparent.

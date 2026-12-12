@@ -175,7 +175,7 @@ internal sealed class RequestLogCapture
         }
         catch ( Exception exception )
         {
-            _logger.LogError( exception, "Request-audit insert failed; the request itself was not affected." );
+            Log.InsertFailed( _logger, exception );
         }
     }
 
@@ -199,7 +199,7 @@ internal sealed class RequestLogCapture
         }
         catch ( Exception exception )
         {
-            _logger.LogError( exception, "Request-audit completion failed; the request itself was not affected." );
+            Log.CompletionFailed( _logger, exception );
         }
     }
 

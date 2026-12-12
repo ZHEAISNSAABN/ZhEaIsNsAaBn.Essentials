@@ -136,12 +136,9 @@ internal sealed class BasicLogState
 
     private static void AddConfiguredNames( IConfigurationSection section, IList<string> target )
     {
-        foreach ( var child in section.GetChildren() )
+        foreach ( var child in section.GetChildren().Where( child => !string.IsNullOrWhiteSpace( child.Value ) ) )
         {
-            if ( !string.IsNullOrWhiteSpace( child.Value ) )
-            {
-                target.Add( child.Value );
-            }
+            target.Add( child.Value! );
         }
     }
 

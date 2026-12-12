@@ -43,11 +43,11 @@ internal sealed class BufferedRequestLogWriter : BackgroundService
 
     /// <summary>Queues an insert; <paramref name="holder"/> receives the store id when it runs.</summary>
     public void EnqueueInsert( RequestLogEntry entry, LogIdHolder holder ) =>
-        Enqueue( new WorkItem( entry, null, holder ) );
+        Enqueue( new WorkItem( Entry: entry, Completion: null, Holder: holder ) );
 
     /// <summary>Queues a completion for the insert that filled <paramref name="holder"/>.</summary>
     public void EnqueueComplete( LogIdHolder holder, RequestLogCompletion completion ) =>
-        Enqueue( new WorkItem( null, completion, holder ) );
+        Enqueue( new WorkItem( Entry: null, Completion: completion, Holder: holder ) );
 
 
     private void Enqueue( WorkItem item )
@@ -66,9 +66,7 @@ internal sealed class BufferedRequestLogWriter : BackgroundService
 
                 if ( dropped == 1 || dropped % 100 == 0 )
                 {
-                    _logger.LogWarning( "Request-audit queue full: dropped {DroppedCount} oldest write(s) so far. " +
-                                        "The store is slower than the request rate; raise ChannelCapacity or speed up the store.",
-                                        dropped );
+                    Log.QueueFull( _logger, dropped );
                 }
             }
 
@@ -125,7 +123,7 @@ internal sealed class BufferedRequestLogWriter : BackgroundService
         }
         catch ( Exception exception )
         {
-            _logger.LogError( exception, "Request-audit store write failed; the request itself was not affected." );
+            Log.StoreWriteFailed( _logger, exception );
         }
     }
 
