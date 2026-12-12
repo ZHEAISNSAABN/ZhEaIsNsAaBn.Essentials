@@ -75,20 +75,25 @@ jobs:
       docs: ${{ steps.docs.outcome == 'success' && steps.guides.outcome == 'success' }}
       docs_apiresponses: ${{ steps.docs_apiresponses.outcome == 'success' }}
       docs_exceptionhandlers: ${{ steps.docs_exceptionhandlers.outcome == 'success' }}
+      docs_basiclog: ${{ steps.docs_basiclog.outcome == 'success' }}
       sonar: ${{ steps.base.outputs.sonar }}
       package_version: ${{ steps.version.outputs.version }}
       apiresponses_version: ${{ steps.version.outputs.apiresponses_version }}
       exceptionhandlers_version: ${{ steps.version.outputs.exceptionhandlers_version }}
+      basiclog_version: ${{ steps.version.outputs.basiclog_version }}
       pack_layerresponse: ${{ steps.changes.outputs.pack_layerresponse }}
       pack_apiresponses: ${{ steps.changes.outputs.pack_apiresponses }}
       pack_exceptionhandlers: ${{ steps.changes.outputs.pack_exceptionhandlers }}
+      pack_basiclog: ${{ steps.changes.outputs.pack_basiclog }}
       content_layerresponse: ${{ steps.changes.outputs.content_layerresponse }}
       content_apiresponses: ${{ steps.changes.outputs.content_apiresponses }}
       content_exceptionhandlers: ${{ steps.changes.outputs.content_exceptionhandlers }}
+      content_basiclog: ${{ steps.changes.outputs.content_basiclog }}
       version_suffix: ${{ steps.suffix.outputs.suffix }}
       docs_layerresponse_changed: ${{ steps.changes.outputs.docs_layerresponse }}
       docs_apiresponses_changed: ${{ steps.changes.outputs.docs_apiresponses }}
       docs_exceptionhandlers_changed: ${{ steps.changes.outputs.docs_exceptionhandlers }}
+      docs_basiclog_changed: ${{ steps.changes.outputs.docs_basiclog }}
 
     steps:
       - name: Checkout
@@ -143,12 +148,14 @@ jobs:
           pack_layerresponse=$(changed "src/Core/LayerResponse/")
           pack_apiresponses=$(changed "src/AspNetCore/APIResponses/")
           pack_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/")
+          pack_basiclog=$(changed "src/Serilog/BasicLog/")
           docs_layerresponse=$(changed "src/Core/LayerResponse/" "docs/docfx/" "docs/STYLE_GUIDE.md")
           docs_apiresponses=$(changed "src/AspNetCore/APIResponses/" "docs/docfx-apiresponses/")
           docs_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/" "docs/docfx-exceptionhandlers/")
+          docs_basiclog=$(changed "src/Serilog/BasicLog/" "docs/docfx-basiclog/")
           if [ "$shared" = "true" ]; then
-            pack_layerresponse=true; pack_apiresponses=true; pack_exceptionhandlers=true
-            docs_layerresponse=true; docs_apiresponses=true; docs_exceptionhandlers=true
+            pack_layerresponse=true; pack_apiresponses=true; pack_exceptionhandlers=true; pack_basiclog=true
+            docs_layerresponse=true; docs_apiresponses=true; docs_exceptionhandlers=true; docs_basiclog=true
           fi
           # content_<pkg>: inputs that change the .nupkg itself (src tree or shared
           # build inputs). ci.yml is excluded on purpose: editing the workflow does
@@ -156,23 +163,28 @@ jobs:
           content_layerresponse=$pack_layerresponse
           content_apiresponses=$pack_apiresponses
           content_exceptionhandlers=$pack_exceptionhandlers
+          content_basiclog=$pack_basiclog
           if [ "$shared" = "true" ] && [ "$shared_content" != "true" ]; then
             content_layerresponse=$(changed "src/Core/LayerResponse/")
             content_apiresponses=$(changed "src/AspNetCore/APIResponses/")
             content_exceptionhandlers=$(changed "src/AspNetCore/ExceptionHandlers/")
+            content_basiclog=$(changed "src/Serilog/BasicLog/")
           fi
           {
             echo "pack_layerresponse=$pack_layerresponse"
             echo "pack_apiresponses=$pack_apiresponses"
             echo "pack_exceptionhandlers=$pack_exceptionhandlers"
+            echo "pack_basiclog=$pack_basiclog"
             echo "content_layerresponse=$content_layerresponse"
             echo "content_apiresponses=$content_apiresponses"
             echo "content_exceptionhandlers=$content_exceptionhandlers"
+            echo "content_basiclog=$content_basiclog"
             echo "docs_layerresponse=$docs_layerresponse"
             echo "docs_apiresponses=$docs_apiresponses"
             echo "docs_exceptionhandlers=$docs_exceptionhandlers"
+            echo "docs_basiclog=$docs_basiclog"
           } >> "$GITHUB_OUTPUT"
-          echo "Changed: LayerResponse pack=$pack_layerresponse docs=$docs_layerresponse; APIResponses pack=$pack_apiresponses docs=$docs_apiresponses; ExceptionHandlers pack=$pack_exceptionhandlers docs=$docs_exceptionhandlers (shared inputs: $shared, shared content inputs: $shared_content)"
+          echo "Changed: LayerResponse pack=$pack_layerresponse docs=$docs_layerresponse; APIResponses pack=$pack_apiresponses docs=$docs_apiresponses; ExceptionHandlers pack=$pack_exceptionhandlers docs=$docs_exceptionhandlers; BasicLog pack=$pack_basiclog docs=$docs_basiclog (shared inputs: $shared, shared content inputs: $shared_content)"
 
       # Secret scanning on every change (ST-SEC-14): local hooks can be skipped
       # (--no-verify, web-UI edits), CI cannot. Pinned release, checksum verified.
@@ -240,9 +252,11 @@ jobs:
           VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj | head -1)
           APIRESPONSES_VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/AspNetCore/APIResponses/ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj | head -1)
           EXCEPTIONHANDLERS_VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj | head -1)
+          BASICLOG_VERSION=$(grep -oP '(?<=<VersionPrefix>)[^<]+' src/Serilog/BasicLog/ZhEaIsNsAaBn.Serilog.BasicLog.csproj | head -1)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "apiresponses_version=$APIRESPONSES_VERSION" >> "$GITHUB_OUTPUT"
           echo "exceptionhandlers_version=$EXCEPTIONHANDLERS_VERSION" >> "$GITHUB_OUTPUT"
+          echo "basiclog_version=$BASICLOG_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Version suffix
         id: suffix
@@ -330,7 +344,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
-            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/**,docs/docfx-apiresponses/templates/**,docs/docfx-exceptionhandlers/templates/**,docs/**/_site/**,docs/**/api/** \
+            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/**,docs/docfx-apiresponses/templates/**,docs/docfx-exceptionhandlers/templates/**,docs/docfx-basiclog/templates/**,docs/**/_site/**,docs/**/api/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \
@@ -460,6 +474,26 @@ jobs:
         with:
           name: docs-site-exceptionhandlers
           path: docs/docfx-exceptionhandlers/_site
+          retention-days: 1
+
+      - name: Build documentation (BasicLog)
+        id: docs_basiclog
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.changes.outputs.docs_basiclog == 'true' }}
+        uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/actions/build-docs@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+        with:
+          mode: docfx
+          out-dir: docs/docfx-basiclog/_site
+          docfx-config: docs/docfx-basiclog/docfx.json
+          template-target-dir: docs/docfx-basiclog/templates/zheaisnsaabn
+
+      - name: Upload docs site (BasicLog)
+        if: >-
+          ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+              && steps.docs_basiclog.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-basiclog
+          path: docs/docfx-basiclog/_site
           retention-days: 1
 
       # After a successful build, failed tests included: the analysis (and the published summary) always matches this commit.
@@ -653,6 +687,7 @@ jobs:
           dotnet pack src/Core/LayerResponse/ZhEaIsNsAaBn.LayerResponse.csproj -c Release --no-build -o artifacts/packages
           dotnet pack src/AspNetCore/APIResponses/ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj -c Release --no-build -o artifacts/packages
           dotnet pack src/AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj -c Release --no-build -o artifacts/packages
+          dotnet pack src/Serilog/BasicLog/ZhEaIsNsAaBn.Serilog.BasicLog.csproj -c Release --no-build -o artifacts/packages
 
       # SBOM for the release (ST-DEP-10): SPDX inventory generated from this run's
       # exact package output and lock files, kept as a run artifact beside the .nupkg.
@@ -764,6 +799,8 @@ jobs:
           CHANGED_LAYERRESPONSE: ${{ needs.build.outputs.pack_layerresponse }}
           CHANGED_APIRESPONSES: ${{ needs.build.outputs.pack_apiresponses }}
           CHANGED_EXCEPTIONHANDLERS: ${{ needs.build.outputs.pack_exceptionhandlers }}
+          BASICLOG_VERSION: ${{ needs.build.outputs.basiclog_version }}
+          CHANGED_BASICLOG: ${{ needs.build.outputs.pack_basiclog }}
         run: |
           push_pkg() {
             if [ "$3" != "true" ]; then
@@ -777,6 +814,7 @@ jobs:
           push_pkg "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$CHANGED_LAYERRESPONSE"
           push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$CHANGED_APIRESPONSES"
           push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$CHANGED_EXCEPTIONHANDLERS"
+          push_pkg "ZhEaIsNsAaBn.Serilog.BasicLog" "$BASICLOG_VERSION" "$CHANGED_BASICLOG"
 
   # Prod publishes to nuget.org via trusted publishing (OIDC - no stored API key; the policy on
   # nuget.org names this repo, this workflow file and the nuget-org environment). The environment
@@ -835,6 +873,8 @@ jobs:
           CONTENT_LAYERRESPONSE: ${{ needs.build.outputs.content_layerresponse }}
           CONTENT_APIRESPONSES: ${{ needs.build.outputs.content_apiresponses }}
           CONTENT_EXCEPTIONHANDLERS: ${{ needs.build.outputs.content_exceptionhandlers }}
+          BASICLOG_VERSION: ${{ needs.build.outputs.basiclog_version }}
+          CONTENT_BASICLOG: ${{ needs.build.outputs.content_basiclog }}
         run: |
           decide() {
             local lower idx code
@@ -863,6 +903,7 @@ jobs:
           decide "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$CONTENT_LAYERRESPONSE" layerresponse
           decide "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$CONTENT_APIRESPONSES" apiresponses
           decide "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$CONTENT_EXCEPTIONHANDLERS" exceptionhandlers
+          decide "ZhEaIsNsAaBn.Serilog.BasicLog" "$BASICLOG_VERSION" "$CONTENT_BASICLOG" basiclog
 
       - name: NuGet login (OIDC -> temp API key)
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
@@ -884,6 +925,8 @@ jobs:
           PUBLISH_LAYERRESPONSE: ${{ steps.decide.outputs.publish_layerresponse }}
           PUBLISH_APIRESPONSES: ${{ steps.decide.outputs.publish_apiresponses }}
           PUBLISH_EXCEPTIONHANDLERS: ${{ steps.decide.outputs.publish_exceptionhandlers }}
+          BASICLOG_VERSION: ${{ needs.build.outputs.basiclog_version }}
+          PUBLISH_BASICLOG: ${{ steps.decide.outputs.publish_basiclog }}
         run: |
           push_pkg() {
             if [ "$3" != "true" ]; then
@@ -895,6 +938,7 @@ jobs:
           push_pkg "ZhEaIsNsAaBn.LayerResponse" "$VERSION" "$PUBLISH_LAYERRESPONSE"
           push_pkg "ZhEaIsNsAaBn.AspNetCore.APIResponses" "$APIRESPONSES_VERSION" "$PUBLISH_APIRESPONSES"
           push_pkg "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers" "$EXCEPTIONHANDLERS_VERSION" "$PUBLISH_EXCEPTIONHANDLERS"
+          push_pkg "ZhEaIsNsAaBn.Serilog.BasicLog" "$BASICLOG_VERSION" "$PUBLISH_BASICLOG"
 
       # Mirror the published packages onto the GitHub release for this
       # version (tag v<LayerResponse version>, the bundle headline):
@@ -911,6 +955,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.package_version }}
           APIRESPONSES_VERSION: ${{ needs.build.outputs.apiresponses_version }}
           EXCEPTIONHANDLERS_VERSION: ${{ needs.build.outputs.exceptionhandlers_version }}
+          BASICLOG_VERSION: ${{ needs.build.outputs.basiclog_version }}
         run: |
           tag="v$VERSION"
           api="https://api.github.com/repos/$REPO"
@@ -939,6 +984,7 @@ jobs:
           upload_asset "artifacts/packages/ZhEaIsNsAaBn.LayerResponse.$VERSION.nupkg" "ZhEaIsNsAaBn.LayerResponse.$VERSION.nupkg"
           upload_asset "artifacts/packages/ZhEaIsNsAaBn.AspNetCore.APIResponses.$APIRESPONSES_VERSION.nupkg" "ZhEaIsNsAaBn.AspNetCore.APIResponses.$APIRESPONSES_VERSION.nupkg"
           upload_asset "artifacts/packages/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.$EXCEPTIONHANDLERS_VERSION.nupkg" "ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.$EXCEPTIONHANDLERS_VERSION.nupkg"
+          upload_asset "artifacts/packages/ZhEaIsNsAaBn.Serilog.BasicLog.$BASICLOG_VERSION.nupkg" "ZhEaIsNsAaBn.Serilog.BasicLog.$BASICLOG_VERSION.nupkg"
           upload_asset "artifacts/sbom/manifest.spdx.json" "ZhEaIsNsAaBn.Essentials.$VERSION.spdx.json"
 
   # Reports and docs publishing, through the reusable publisher in ZhEaIsNsAaBn.BuildReports
@@ -1056,6 +1102,31 @@ jobs:
       package: ExceptionHandlers
       description: 'ASP.NET Core exception handlers that answer with the BaseResponse envelope - JSON, unauthorized, external-service and fallback handlers behind one fluent builder. Package: ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.'
       version: ${{ needs.build.outputs.exceptionhandlers_version }}
+      status: ${{ needs.build.outputs.status }}
+      cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      kv-namespace-id: ${{ vars.CLOUDFLARE_KV_DOCS_ID }}
+      runs-on-json: '["self-hosted","home"]'
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  publish-docs-basiclog:
+    name: Publish docs (BasicLog)
+    needs: build
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_basiclog_changed == 'true' }}
+    permissions:
+      actions: read   # download this run's artifacts
+    uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
+    with:
+      artifact-name: docs-site-basiclog
+      site-present: ${{ needs.build.outputs.docs_basiclog }}
+      pages-project: zheaisnsaabn-docs-basiclog
+      registry: docs-pkg
+      slug: basiclog
+      repo: essentials
+      repo-name: ZhEaIsNsAaBn.Essentials
+      name: ZhEaIsNsAaBn.Serilog.BasicLog
+      package: BasicLog
+      description: 'Lean Serilog defaults for ASP.NET Core - console sink, correlation, [LogIgnore] redaction, request logging and opt-in request-audit capture into your own store. Package: ZhEaIsNsAaBn.Serilog.BasicLog.'
+      version: ${{ needs.build.outputs.basiclog_version }}
       status: ${{ needs.build.outputs.status }}
       cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       kv-namespace-id: ${{ vars.CLOUDFLARE_KV_DOCS_ID }}

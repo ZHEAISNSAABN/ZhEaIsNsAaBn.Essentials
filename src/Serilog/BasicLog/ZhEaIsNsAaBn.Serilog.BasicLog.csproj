@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFrameworks, metadata and packaging come from Directory.Build.props -->
+  <PropertyGroup>
+    <PackageId>ZhEaIsNsAaBn.Serilog.BasicLog</PackageId>
+    <AssemblyName>ZhEaIsNsAaBn.Serilog.BasicLog</AssemblyName>
+    <RootNamespace>ZhEaIsNsAaBn.Serilog.BasicLog</RootNamespace>
+    <VersionPrefix>0.9.0</VersionPrefix>
+    <Title>BasicLog - lean Serilog defaults and request audit for ASP.NET Core</Title>
+    <Description>Lean Serilog registration for ASP.NET Core with a fluent builder: bootstrap logger, console and rolling file sinks (Compact JSON outside Development, readable template in Development), async sink wrapping, correlation and enrichment verbs, [LogIgnore] destructuring with sensitive-name redaction, one request-completion log, and an opt-in request-audit store abstraction whose storage the application implements itself. No vendor sinks bundled.</Description>
+    <PackageTags>dotnet;csharp;aspnetcore;serilog;logging;structured-logging;correlation;redaction;request-logging;audit;zheaisnsaabn</PackageTags>
+    <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/BasicLog/</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>First release: fluent AddBasicLog builder (defaults or explicit verbs for console/file/async sinks, enrichment, destructuring, request logging, request store), [LogIgnore] omit/mask destructuring, sensitive-name redaction, correlation-aware request logging, and the IRequestLogStore request-audit abstraction (storage is application-implemented; no vendor sinks bundled).</PackageReleaseNotes>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- First-party Serilog sinks only (console, file, async): no vendor sinks,
+       no OpenTelemetry SDK. Serilog.AspNetCore brings the host integration and
+       ReadFrom.Configuration; the enrichers are the two cheap ones (machine
+       name, thread id) - process id and trace are internal. -->
+  <ItemGroup>
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+    <PackageReference Include="Serilog.Enrichers.Environment" />
+    <PackageReference Include="Serilog.Enrichers.Thread" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Sinks.Async" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>
