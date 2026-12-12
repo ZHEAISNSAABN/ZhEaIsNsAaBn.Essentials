@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- net10.0 only: the package under test targets net10.0 only. -->
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <!-- In-memory TestServer (Microsoft.AspNetCore.TestHost comes with it) -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\AspNetCore\OpenApiBasics\ZhEaIsNsAaBn.OpenAPI.Basics.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- ASP0018: the {version} route value is consumed by Asp.Versioning, not by the test handlers. -->
+    <NoWarn>$(NoWarn);ASP0018</NoWarn>
+  </PropertyGroup>
+</Project>
