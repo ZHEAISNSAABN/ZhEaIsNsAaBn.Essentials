@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFrameworks, metadata and packaging come from Directory.Build.props.
+       Contracts and attributes only (Hassan, 2026-12-12): no EF Core, no
+       ASP.NET Core, no other ZhEaIsNsAaBn package - consumers such as
+       DataQuery reference this package EF-free. The EF auditing interceptor
+       from Libraries.V1 is deliberately excluded; it belongs to a future
+       Domain.EFCore split. -->
+  <PropertyGroup>
+    <PackageId>ZhEaIsNsAaBn.Domain</PackageId>
+    <AssemblyName>ZhEaIsNsAaBn.Domain</AssemblyName>
+    <RootNamespace>ZhEaIsNsAaBn.Domain</RootNamespace>
+    <VersionPrefix>0.9.0</VersionPrefix>
+    <!-- Framework-free contracts: declare trim/AOT safety so the analyzers guard every build. -->
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Title>Domain - Entity contracts and role attributes for .NET</Title>
+    <Description>Entity contracts for .NET: base, audit, soft-delete and status interfaces with value-type keys, plus role attributes (soft-delete flag, created/updated/deleted stamps, seed ignore) for entities that do not implement the interfaces. Contracts and attributes only - zero dependencies, no EF Core, no ASP.NET Core.</Description>
+    <PackageTags>dotnet;csharp;domain;entity;contracts;ddd;clean-architecture;audit;soft-delete;status;attributes;trim;aot;zheaisnsaabn</PackageTags>
+    <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/Domain/</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>First release: base, audit (transaction), soft-delete and status entity interfaces with int/Guid/generic value-type keys, plus property role attributes for entities that do not implement the interfaces. Contracts and attributes only, zero dependencies, net8.0 and net10.0.</PackageReleaseNotes>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

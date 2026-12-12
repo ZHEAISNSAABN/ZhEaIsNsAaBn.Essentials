@@ -503,6 +503,9 @@ docs/docfx-basiclog/obj/
 docs/docfx-openapibasics/_site/
 docs/docfx-openapibasics/api/
 docs/docfx-openapibasics/obj/
+docs/docfx-domain/_site/
+docs/docfx-domain/api/
+docs/docfx-domain/obj/
 
 # SlopThreshold tools venv (pip model; created by scripts/install-tools.sh)
 .venv-tools/
