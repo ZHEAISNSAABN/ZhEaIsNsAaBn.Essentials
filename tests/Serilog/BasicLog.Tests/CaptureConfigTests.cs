@@ -14,13 +14,15 @@ namespace ZhEaIsNsAaBn.Serilog.BasicLog.Tests;
 /// getters, and logging outside a request.
 /// </summary>
 [ TestFixture ]
-public class CaptureConfigTests
+public partial class CaptureConfigTests
 {
     private sealed class ThrowingGetter
     {
+        private string Boom { get; } = "getter boom";
+
         [ System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "S1144:Remove the unused private property",
                                                            Justification = "Read by the destructuring policy through reflection; that is the behaviour under test." ) ]
-        public string Explosive => throw new InvalidOperationException( "getter boom" );
+        public string Explosive => throw new InvalidOperationException( Boom );
 
         [ LogIgnore( Mode = LogIgnoreMode.Mask ) ]
         public string Password { get; set; } = "s3cret";
@@ -110,7 +112,7 @@ public class CaptureConfigTests
 
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger( "OutsideRequest" );
 
-        logger.LogInformation( "background work" );
+        LogBackgroundWork( logger );
 
 
         var logEvent = app.Sink.Events.Single( candidate =>
@@ -186,4 +188,8 @@ public class CaptureConfigTests
                .WriteTo.Sink( sink )
                .CreateLogger();
     }
+
+
+    [ LoggerMessage( EventId = 1, Level = LogLevel.Information, Message = "background work" ) ]
+    private static partial void LogBackgroundWork( ILogger logger );
 }

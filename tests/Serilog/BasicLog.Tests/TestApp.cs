@@ -112,15 +112,20 @@ internal sealed class TestApp : IAsyncDisposable
 
         var body = context.Response.Body;
 
-        body.Write( Encoding.UTF8.GetBytes( "sync-array;" ), 0, 11 );
-        body.Write( Encoding.UTF8.GetBytes( "sync-span;" ).AsSpan() );
+        WriteSyncPaths( body );
         await body.WriteAsync( Encoding.UTF8.GetBytes( "async-array;" ), 0, 12, context.RequestAborted );
         await body.WriteAsync( Encoding.UTF8.GetBytes( "async-memory;" ).AsMemory(), context.RequestAborted );
-        body.Flush();
         await body.FlushAsync( context.RequestAborted );
 
-        await body.WriteAsync( Encoding.UTF8.GetBytes( string.Join( ",", StreamMarkers( body ) ) ).AsMemory(),
+        await body.WriteAsync( Encoding.UTF8.GetBytes( string.Join( ',', StreamMarkers( body ) ) ).AsMemory(),
                                context.RequestAborted );
+    }
+
+    private static void WriteSyncPaths( Stream body )
+    {
+        body.Write( Encoding.UTF8.GetBytes( "sync-array;" ), 0, 11 );
+        body.Write( Encoding.UTF8.GetBytes( "sync-span;" ).AsSpan() );
+        body.Flush();
     }
 
     [ System.Diagnostics.CodeAnalysis.SuppressMessage( "Performance", "CA1849:Call async methods when in an async method",

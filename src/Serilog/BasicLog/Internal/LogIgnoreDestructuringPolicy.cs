@@ -1,4 +1,5 @@
 #region Usings
+using System.Reflection;
 using SerilogCore = global::Serilog.Core;
 using SerilogEvents = global::Serilog.Events;
 #endregion
@@ -93,6 +94,12 @@ internal sealed class LogIgnoreDestructuringPolicy : SerilogCore.IDestructuringP
         }
         catch ( Exception exception )
         {
+            // Reflection wraps the getter's own exception; name the real one.
+            while ( exception is TargetInvocationException { InnerException: { } inner } )
+            {
+                exception = inner;
+            }
+
             return $"(getter threw {exception.GetType().Name})";
         }
     }
