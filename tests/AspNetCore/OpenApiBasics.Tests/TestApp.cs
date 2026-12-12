@@ -46,7 +46,11 @@ internal sealed class TestApp : IAsyncDisposable
             builder.Configuration.AddInMemoryCollection( configuration );
         }
 
-        builder.Services.AddControllers();
+        // Explicit application part: under the NUnit test host the entry assembly is
+        // testhost, whose dependency context does not include this test assembly, so
+        // default controller discovery finds nothing.
+        builder.Services.AddControllers()
+               .AddApplicationPart( typeof( ClaimsController ).Assembly );
         if ( withAuthentication )
         {
             builder.Services.AddAuthentication( "Bearer" )
