@@ -497,6 +497,9 @@ docs/docfx-apiresponses/obj/
 docs/docfx-exceptionhandlers/_site/
 docs/docfx-exceptionhandlers/api/
 docs/docfx-exceptionhandlers/obj/
+docs/docfx-basiclog/_site/
+docs/docfx-basiclog/api/
+docs/docfx-basiclog/obj/
 
 # SlopThreshold tools venv (pip model; created by scripts/install-tools.sh)
 .venv-tools/
