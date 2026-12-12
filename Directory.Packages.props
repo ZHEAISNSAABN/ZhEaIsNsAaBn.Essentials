@@ -55,6 +55,24 @@
     <PackageVersion Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup Label="OpenApi">
+    <!-- OpenApiBasics dependencies (2026-12-12): native generator, Scalar UI and
+         Asp.Versioning. All three lines ship no net8.0 asset, which is why
+         OpenApiBasics targets net10.0 only (Hassan, 2026-12-12). No Swashbuckle. -->
+    <!-- checked 2026-12-12 | licence MIT | verdict PASS (10.0 servicing line, matches the repo SDK line) -->
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <!-- checked 2026-12-12 | licence MIT | verdict PASS -->
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
+    <!-- checked 2026-12-12 | licence MIT | verdict PASS -->
+    <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />
+    <!-- checked 2026-12-12 | licence MIT | verdict PASS (controller versioning; Http alone covers Minimal APIs only) -->
+    <PackageVersion Include="Asp.Versioning.Mvc" Version="10.2.1" />
+    <!-- checked 2026-12-12 | licence MIT | verdict PASS (per-version document group names) -->
+    <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
+    <!-- checked 2026-12-12 | licence MIT | verdict PASS (document-per-version registration; AV0029/AV0030) -->
+    <PackageVersion Include="Asp.Versioning.OpenApi" Version="10.2.3" />
+  </ItemGroup>
+
   <ItemGroup Label="Analyzers">
     <!-- SlopThreshold 2.3.0 pack analyzer pins (guide v2.3.2 adoption, 2026-12-11). Analyzer-only: PrivateAssets=all at the reference site, so nothing flows into package dependencies. -->
     <!-- checked 2026-12-11 | published 2026-11-20 | licence LGPL-3.0 (licenseExpression empty on nuget.org) | verdict PASS -->

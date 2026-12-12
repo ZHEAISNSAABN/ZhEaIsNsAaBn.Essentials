@@ -28,7 +28,7 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 ## Project facts
 
 - **Purpose:** the thin, essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
-- **Stack:** .NET 8 + .NET 10 class libraries; no database, no frontend.
+- **Stack:** .NET 8 + .NET 10 class libraries; no database, no frontend. `ZhEaIsNsAaBn.OpenAPI.Basics` is net10.0-only: the native OpenAPI generator, Scalar.AspNetCore and Asp.Versioning 10.x ship no net8.0 asset (Hassan, 2026-12-12).
 - **Deployment:** NuGet packages only - no runtime deployment, and library code handles no user data (ST-PRIV-03).
 - **Auth:** not applicable - the libraries do not authenticate; the ASP.NET Core packages only shape and localize error responses (ST-SEC-13).
 - **Tenancy:** not applicable - stateless building blocks, no tenant data.

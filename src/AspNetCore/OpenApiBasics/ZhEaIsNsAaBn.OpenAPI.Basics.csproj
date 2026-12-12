@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TargetFrameworks, metadata and packaging come from Directory.Build.props.
+       This package overrides to net10.0 only: the native OpenAPI generator
+       (Microsoft.AspNetCore.OpenApi), Scalar.AspNetCore and Asp.Versioning 10.x
+       ship no net8.0 asset (verified on nuget.org 2026-12-12), and .NET 8 left
+       support on 2026-11-10. Recorded decision: Hassan, 2026-12-12. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <PackageId>ZhEaIsNsAaBn.OpenAPI.Basics</PackageId>
+    <AssemblyName>ZhEaIsNsAaBn.OpenAPI.Basics</AssemblyName>
+    <RootNamespace>ZhEaIsNsAaBn.OpenAPI.Basics</RootNamespace>
+    <VersionPrefix>0.9.0</VersionPrefix>
+    <Title>OpenAPI.Basics - OpenAPI documents with envelope, examples and .http generation for ASP.NET Core</Title>
+    <Description>OpenAPI basics for ASP.NET Core on the native Microsoft.AspNetCore.OpenApi generator (no Swashbuckle): fluent builder registration, per-version documents, security schemes wired from authentication, BaseResponse/Error envelope schemas with ProblemDetails error responses and auto-generated error examples, three example layers (endpoint-local WithExample verbs, controller attributes, property schema examples), Scalar UI dev-only by default, JSON document default with YAML option, and build-time spec plus .http file generation. Targets net10.0 only.</Description>
+    <PackageTags>dotnet;csharp;aspnetcore;openapi;swagger;scalar;api-versioning;examples;problemdetails;http-file;zheaisnsaabn</PackageTags>
+    <PackageProjectUrl>https://hassanragai.dev/Documentations/Essentials/OpenApiBasics/</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>First release: fluent AddOpenApiBasics builder on the native OpenAPI generator, per-version documents, security from authentication config, BaseResponse envelope schemas with auto error examples, endpoint/controller/property example layers, Scalar UI dev-only by default, JSON default with YAML option, build-time spec and .http generation. net10.0 only.</PackageReleaseNotes>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- Native generator + Scalar UI + Asp.Versioning (Http for Minimal APIs,
+       Mvc for controllers). No Swashbuckle types anywhere. APIResponses brings
+       the BaseResponse/Error envelope this package documents. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Asp.Versioning.Http" />
+    <PackageReference Include="Asp.Versioning.Mvc" />
+    <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
+    <PackageReference Include="Asp.Versioning.OpenApi" />
+    <ProjectReference Include="..\APIResponses\ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>
