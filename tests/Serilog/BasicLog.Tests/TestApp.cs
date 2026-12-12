@@ -54,9 +54,9 @@ internal sealed class TestApp : IAsyncDisposable
             builder.Configuration.AddInMemoryCollection( configuration );
         }
 
-        // The fake is pre-registered so AddRequestLogStore<FakeRequestLogStore> keeps this
-        // instance (TryAdd) and assertions see the same store the capture wrote to. Without
-        // AddRequestLogStore there is no capture marker, so capture stays off.
+        // The fake is pre-registered so the WithRequestStore verb keeps this instance (TryAdd)
+        // and assertions see the same store the capture wrote to. Without the verb there is no
+        // capture marker, so capture stays off.
         builder.Services.AddSingleton( store );
         builder.Services.AddScoped<IRequestLogStore>( _ => store );
         builder.Services.AddRouting();
@@ -167,14 +167,13 @@ internal sealed class TestApp : IAsyncDisposable
     }
 
 
-    /// <summary>Umbrella registration with the memory sink attached through the escape hatch.</summary>
-    public static Action<WebApplicationBuilder, MemorySink, FakeRequestLogStore> Umbrella(
-        Action<BasicLogOptions>? configure = null ) =>
-        ( builder, sink, _ ) => builder.AddBasicLog( options =>
-        {
-            options.ConfigureSerilog = configuration => configuration.WriteTo.Sink( sink );
-            configure?.Invoke( options );
-        } );
+    /// <summary>Default registration with the memory sink attached through the sink verb.</summary>
+    public static Action<WebApplicationBuilder, MemorySink, FakeRequestLogStore> Defaults() =>
+        ( builder, sink, _ ) => builder.Services.AddBasicLog()
+                                       .ReadFromConfiguration( builder.Configuration )
+                                       .WithDefaults()
+                                       .WithSink( sink )
+                                       .Build();
 
 
     /// <summary>Waits until <paramref name="condition"/> holds or the timeout expires.</summary>

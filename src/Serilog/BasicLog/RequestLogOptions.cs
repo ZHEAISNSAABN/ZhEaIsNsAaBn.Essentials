@@ -1,7 +1,7 @@
 namespace ZhEaIsNsAaBn.Serilog.BasicLog;
 
 /// <summary>
-/// Options for the request-audit capture (<c>AddRequestLogStore</c>). Capture runs only when a store
+/// Options for the request-audit capture (the <c>WithRequestStore</c> builder verb). Capture runs only when a store
 /// is registered; without one the request-logging middleware logs metadata only and never buffers bodies.
 /// </summary>
 public sealed class RequestLogOptions

@@ -5,7 +5,7 @@ namespace ZhEaIsNsAaBn.Serilog.BasicLog;
 /// (<c>Log.Information( "{@Order}", order )</c>) or captured into a request-audit body, a property
 /// carrying this attribute is omitted, or masked as <c>"***"</c> with <see cref="LogIgnoreMode.Mask"/>.
 /// On a class, the value destructures as the type name only. The attribute is honoured by the
-/// destructuring piece (<c>AddBasicLogDestructuring</c>, included in <c>AddBasicLog</c>) and by the
+/// destructuring selection (the <c>WithDestructuring</c> verb, included in the defaults) and by the
 /// request-audit capture; it does not stop code from logging the raw value itself.
 /// </summary>
 /// <example>

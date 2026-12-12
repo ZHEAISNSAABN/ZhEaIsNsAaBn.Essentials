@@ -8,12 +8,12 @@ Lean Serilog defaults for ASP.NET Core, plus an opt-in request-audit capture: bo
 dotnet add package ZhEaIsNsAaBn.Serilog.BasicLog
 ```
 
-Targets `net8.0` and `net10.0`. Depends on Serilog and the ASP.NET Core shared framework.
+Targets `net8.0` and `net10.0`. Depends on the Serilog family and the ASP.NET Core shared framework.
 
 ## Quick start
 
 ```csharp
-builder.AddBasicLog();            // umbrella: console, enrichment, destructuring, request logging
+builder.AddBasicLog().Build();    // every default: console, enrichment, destructuring, request logging
 
 var app = builder.Build();
 app.UseBasicRequestLogging();     // correlation + one completion log per request
@@ -21,7 +21,17 @@ app.UseBasicRequestLogging();     // correlation + one completion log per reques
 
 Every log event then carries `TransId`, `TraceId`, `MachineName`, `ThreadId`, `ServiceName`, `ServiceVersion` and `Environment`, and each request ends with one completion log at a level chosen by outcome. The transaction id aligns with the APIResponses `BaseResponse` envelope.
 
+Want only some pieces, or defaults plus extras? The builder says it in verbs:
+
+```csharp
+builder.Services.AddBasicLog()
+       .WithDefaults()
+       .WithFileSink( "logs/app.log" )
+       .WithRequestStore<MyDbRequestLogStore>()
+       .Build();
+```
+
 ## What to read next
 
-- [Getting started](getting-started.md): the granular pieces, `[LogIgnore]`, request-audit capture, configuration.
+- [Getting started](getting-started.md): the builder verbs, `[LogIgnore]`, request-audit capture, configuration.
 - API Reference: generated from the XML documentation.

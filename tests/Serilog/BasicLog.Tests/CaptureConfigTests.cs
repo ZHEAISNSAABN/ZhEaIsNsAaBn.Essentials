@@ -37,8 +37,8 @@ public partial class CaptureConfigTests
         await using var app = await TestApp.StartAsync(
             ( builder, sink, store ) =>
             {
-                TestApp.Umbrella()( builder, sink, store );
-                builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false );
+                TestApp.Defaults()( builder, sink, store );
+                builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false ).Build();
             },
             configuration: configuration );
 
@@ -74,7 +74,7 @@ public partial class CaptureConfigTests
             [ "Serilog:WriteTo:0:Name" ] = "Console",
         };
 
-        await using var app = await TestApp.StartAsync( TestApp.Umbrella(), configuration: configuration );
+        await using var app = await TestApp.StartAsync( TestApp.Defaults(), configuration: configuration );
 
         using var response = await app.GetAsync( "/ok" );
 
@@ -108,7 +108,7 @@ public partial class CaptureConfigTests
     [ Test ]
     public async Task LogOutsideRequest_HasNoTraceProperties()
     {
-        await using var app = await TestApp.StartAsync( TestApp.Umbrella() );
+        await using var app = await TestApp.StartAsync( TestApp.Defaults() );
 
         var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger( "OutsideRequest" );
 
@@ -179,7 +179,7 @@ public partial class CaptureConfigTests
     {
         var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder();
 
-        builder.AddBasicLogDestructuring( options => options.InstallHostIntegration = false );
+        builder.Services.AddBasicLog().WithDestructuring().WithoutHostIntegration().Build();
 
         using var provider = builder.Services.BuildServiceProvider();
 

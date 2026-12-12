@@ -87,13 +87,13 @@ public class CaptureEdgeCaseTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options =>
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options =>
             {
                 options.Buffered                = false;
                 options.RequestBodyTypeResolver = context =>
                     context.Request.Query.ContainsKey( "mask" ) ? typeof( VaultMask ) : typeof( VaultOmit );
-            } );
+            } ).Build();
         } );
 
         using var omitContent  = Json( """{"combination":"1234"}""" );
@@ -121,12 +121,12 @@ public class CaptureEdgeCaseTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options =>
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options =>
             {
                 options.Buffered                = false;
                 options.RequestBodyTypeResolver = _ => typeof( Collections );
-            } );
+            } ).Build();
         } );
 
         using var content  = Json( """{"items":[{"secretAnswer":"a","visible":"1"}],"listed":[{"secretAnswer":"b","visible":"2"}],"name":"hassan","numbers":[1,2]}""" );
@@ -155,8 +155,8 @@ public class CaptureEdgeCaseTests
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
             store.ThrowOnWrite = true;
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>();
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>().Build();
         } );
 
         using var response = await app.GetAsync( "/ok" );
@@ -215,8 +215,8 @@ public class CaptureEdgeCaseTests
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
             store.ThrowOnComplete = true;
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false );
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false ).Build();
         } );
 
         using var response = await app.GetAsync( "/ok" );
@@ -237,12 +237,12 @@ public class CaptureEdgeCaseTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options =>
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options =>
             {
                 options.Buffered     = false;
                 options.MaxBodyBytes = 16;
-            } );
+            } ).Build();
         } );
 
         using var response = await app.GetAsync( "/stream" );
@@ -306,13 +306,13 @@ public class CaptureEdgeCaseTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options =>
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options =>
             {
                 options.Buffered            = false;
                 options.CaptureRequestBody  = false;
                 options.CaptureResponseBody = false;
-            } );
+            } ).Build();
         } );
 
         using var content  = Json( """{"name":"hassan"}""" );
@@ -332,8 +332,8 @@ public class CaptureEdgeCaseTests
         TestApp.StartAsync( ( builder, sink, store ) =>
         {
             store.InsertGate = gate;
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.ChannelCapacity = 2 );
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.ChannelCapacity = 2 ).Build();
         } );
 
     private static async Task FireOkRequestsAsync( TestApp app, int count )
@@ -350,8 +350,8 @@ public class CaptureEdgeCaseTests
     private static Task<TestApp> StartDirectCaptureAsync() =>
         TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false );
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false ).Build();
         } );
 
     private static StringContent Json( string body ) => new( body, Encoding.UTF8, "application/json" );

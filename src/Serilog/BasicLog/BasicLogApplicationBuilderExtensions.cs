@@ -14,7 +14,7 @@ public static class BasicLogApplicationBuilderExtensions
     /// pushes <c>TransId</c>/<c>TraceId</c> into the Serilog log context, and writes one
     /// request-completion log (method, route template, status, elapsed; Information for 2xx/3xx,
     /// Warning for 4xx, Error for 5xx/exceptions). Health-check paths are skipped. Body capture
-    /// for the request-audit store activates only when <c>AddRequestLogStore</c> was registered;
+    /// for the request-audit store activates only when the <c>WithRequestStore</c> verb was built;
     /// without a store no body is ever buffered. Place after <c>UseRouting</c> so the route
     /// template is known, and early enough to wrap the endpoints being audited.
     /// </summary>

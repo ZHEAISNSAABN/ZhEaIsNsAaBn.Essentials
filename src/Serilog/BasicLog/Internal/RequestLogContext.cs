@@ -1,7 +1,7 @@
 namespace ZhEaIsNsAaBn.Serilog.BasicLog.Internal;
 
 /// <summary>Scoped <see cref="IRequestLogContext"/> filled by the request-logging middleware.</summary>
-[ SuppressMessage( "Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by dependency injection (TryAddScoped in BasicLogRegistration)." ) ]
+[ SuppressMessage( "Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by dependency injection (TryAddScoped in the WithRequestStore verb)." ) ]
 internal sealed class RequestLogContext : IRequestLogContext
 {
     private LogIdHolder? _holder;

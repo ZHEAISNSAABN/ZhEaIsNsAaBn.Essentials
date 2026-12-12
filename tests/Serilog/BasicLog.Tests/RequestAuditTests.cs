@@ -9,7 +9,7 @@ namespace ZhEaIsNsAaBn.Serilog.BasicLog.Tests;
 
 /// <summary>
 /// Request-audit capture: lifecycle, body stripping/redaction, failure isolation, buffered writer,
-/// and capture without the umbrella.
+/// and capture with the store verb only.
 /// </summary>
 [ TestFixture ]
 public class RequestAuditTests
@@ -93,12 +93,12 @@ public class RequestAuditTests
     private static Task<TestApp> StartCaptureAppAsync() =>
         TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options =>
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options =>
             {
                 options.Buffered                = false;
                 options.RequestBodyTypeResolver = _ => typeof( LoginRequest );
-            } );
+            } ).Build();
         } );
 
     private static async Task<HttpResponseMessage> SendLoginAsync( TestApp app )
@@ -120,8 +120,8 @@ public class RequestAuditTests
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
             store.ThrowOnWrite = true;
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false );
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false ).Build();
         } );
 
         using var response = await app.GetAsync( "/ok" );
@@ -131,10 +131,12 @@ public class RequestAuditTests
     }
 
     [ Test ]
-    public async Task Capture_WithoutUmbrella_Works()
+    public async Task Capture_WithStoreVerbOnly_Works()
     {
         await using var app = await TestApp.StartAsync( ( builder, _, _ ) =>
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false ) );
+            builder.Services.AddBasicLog()
+                   .WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false )
+                   .Build() );
 
         using var response = await app.GetAsync( "/ok" );
 
@@ -152,8 +154,8 @@ public class RequestAuditTests
     {
         var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>();   // buffered by default
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>().Build();   // buffered by default
         } );
 
         for ( var i = 0; i < 5; i++ )
@@ -181,12 +183,12 @@ public class RequestAuditTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options =>
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options =>
             {
                 options.Buffered     = false;
                 options.MaxBodyBytes = 32;
-            } );
+            } ).Build();
         } );
 
         using var content  = Json( $$"""{"data":"{{new string( 'x', 200 )}}"}""" );
@@ -208,8 +210,8 @@ public class RequestAuditTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false );
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false ).Build();
         } );
 
         await Assert.ThrowsAsync<InvalidOperationException>( async () => await app.GetAsync( "/boom" ) );

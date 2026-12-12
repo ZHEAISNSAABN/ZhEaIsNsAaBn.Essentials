@@ -6,10 +6,10 @@ using SerilogRoot = global::Serilog;
 namespace ZhEaIsNsAaBn.Serilog.BasicLog;
 
 /// <summary>
-/// Shared options for every BasicLog registration piece. One instance is shared across the pieces
-/// (and the <c>AddBasicLog</c> umbrella): each piece accepts the same optional configure action and
-/// the actions run in registration order, after the <c>BasicLog</c> configuration section is bound,
-/// so fluent overrides win over configuration.
+/// Shared options behind the <see cref="BasicLogBuilder"/> verbs and the <c>BasicLog</c>
+/// configuration section. Configuration binds first at <see cref="BasicLogBuilder.Build"/> time;
+/// verb overrides run after and win. One instance is shared across builders over the same
+/// services and is registered in DI for the middleware.
 /// </summary>
 public sealed class BasicLogOptions
 {
@@ -94,8 +94,9 @@ public sealed class BasicLogOptions
 
     /// <summary>
     /// Escape hatch applied after every BasicLog default, for sinks and enrichers BasicLog does not
-    /// bundle (for example a vendor sink the application adds itself). Runs last, so it can also
-    /// override what the pieces set.
+    /// bundle (any sink the application brings itself). Set through the
+    /// <see cref="BasicLogBuilder.ConfigureSerilog"/> verb; runs last, so it can also override
+    /// what the verbs set.
     /// </summary>
     public Action<SerilogRoot.LoggerConfiguration>? ConfigureSerilog { get; set; }
 

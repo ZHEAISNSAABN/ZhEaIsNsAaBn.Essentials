@@ -14,7 +14,7 @@ namespace ZhEaIsNsAaBn.Serilog.BasicLog.Internal;
 /// store degrades audit completeness, never request latency or memory. On shutdown the queue is
 /// completed and drained. Store failures are caught and logged; they never break a request.
 /// </summary>
-[ SuppressMessage( "Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by dependency injection (IHostedService registration in AddRequestLogStore)." ) ]
+[ SuppressMessage( "Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated by dependency injection (IHostedService registration in the WithRequestStore verb)." ) ]
 internal sealed class BufferedRequestLogWriter : BackgroundService
 {
     private readonly Channel<WorkItem>        _channel;

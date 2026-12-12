@@ -1,22 +1,51 @@
 # Getting started
 
-## One call, or pick the pieces
+## The builder: defaults, explicit pieces, or both
 
-`AddBasicLog()` composes every default piece. Each piece is also independently registrable, and pieces are idempotent: calling the umbrella and then a piece (or a piece twice) never double-registers a sink, enricher or policy. All pieces share one `BasicLogOptions` and accept the same optional configure action.
+`AddBasicLog()` returns a fluent builder. Call no verbs and `Build()` registers every default. Name a piece verb and registration switches to explicit selection - only the named pieces register. `WithDefaults()` adds the default set explicitly, so defaults and extras compose. `Build()` is idempotent: calling it twice, or building a second builder over the same services, never double-registers a sink, enricher or policy.
 
-| Piece | Registration | What it does |
-| --- | --- | --- |
-| Umbrella | `builder.AddBasicLog()` | All pieces below with the defaults |
-| Console | `builder.AddBasicLogConsole()` | Bootstrap logger, console sink (Compact JSON outside Development, readable template in Development), level defaults and overrides, `Serilog` configuration section |
-| Enrichment | `builder.AddBasicLogEnrichment()` | `FromLogContext`, machine name, thread id, Activity `TraceId`/`SpanId`, `ServiceName`/`ServiceVersion`/`Environment` |
-| Destructuring | `builder.AddBasicLogDestructuring()` | `[LogIgnore]` destructuring policy + sensitive-name redaction defaults |
-| Request logging | `builder.AddBasicLogRequestLogging()` | Options + correlation services for `UseBasicRequestLogging()` |
-| Request audit | `services.AddRequestLogStore<TStore>()` | Opt-in capture into your own store |
+```csharp
+builder.Services.AddBasicLog()
+       .ReadFromConfiguration( builder.Configuration )
+       .WithConsoleSink()
+       .WithEnrichment( e => e.WithMachineName()
+                              .WithThreadId()
+                              .WithProcessId()
+                              .WithTrace()
+                              .WithServiceName( "GeneralClaims" ) )
+       .WithDestructuring()
+       .WithRequestLogging()
+       .WithRequestStore<MyDbRequestLogStore>( o => o.Buffered = true )
+       .Build();
+
+app.UseBasicRequestLogging();
+```
+
+| Verb | What it registers |
+| --- | --- |
+| *(no verbs)* / `WithDefaults()` | Console sink + bootstrap logger, default enrichment, destructuring, request-logging services |
+| `WithConsoleSink()` / `(format)` / `(outputTemplate)` | Bootstrap logger, console sink (Compact JSON outside Development, readable template in Development), level defaults and overrides, `Serilog` configuration section |
+| `WithFileSink(path, ...)` | Rolling file sink: daily rolling, 100 MB per file, 31 files kept by default |
+| `WithAsyncSink(configure, ...)` | Your sink configuration behind the async queue |
+| `WithSink(sink)` / `WithSink(configure)` | Any sink you bring, taken as-is |
+| `WithEnrichment()` / `WithEnrichment(e => ...)` | `FromLogContext`, machine name, thread id, process id, environment name, Activity `TraceId`/`SpanId`, `ServiceName`/`ServiceVersion`, custom properties and enrichers |
+| `WithDestructuring()` | `[LogIgnore]` destructuring policy + sensitive-name redaction defaults |
+| `WithRequestLogging()` | Options + correlation services for `UseBasicRequestLogging()` |
+| `WithRequestStore<TStore>(...)` | Opt-in capture into your own store |
+| `ReadFromConfiguration(configuration)` | Binds the `BasicLog` section; verbs override configuration |
+| `WithMinimumLevel(...)` / `WithLevelOverride(...)` / `WithSensitiveNames(...)` | Level and redaction tuning |
+| `ConfigureSerilog(...)` / `ConfigureOptions(...)` | Escape hatches |
+
+The `WebApplicationBuilder` entry point (`builder.AddBasicLog()`) captures `builder.Configuration` automatically; the `IServiceCollection` entry point binds configuration only through the `ReadFromConfiguration` verb.
+
+### The sink durability contract
+
+A sink you bring through `WithSink(...)` is taken as-is - BasicLog never wraps a consumer sink, because durability semantics belong to the sink's owner and an async queue can drop under load, so it is never imposed. Async is explicit opt-in: `WithSink(sink, async: true)` or the `WithAsyncSink(...)` verb. BasicLog's own verbs may be opinionated: `WithFileSink(...)` writes behind the async queue by default (file latency stays off the request path; `async: false` opts out when every event must reach the file before the call returns), and the console sink stays direct because it is the bootstrap/fallback path.
 
 If you configure Serilog yourself, register only the pieces you want and apply them to your own `LoggerConfiguration`:
 
 ```csharp
-builder.AddBasicLogDestructuring();   // just [LogIgnore] + redaction
+builder.Services.AddBasicLog().WithDestructuring().WithoutHostIntegration().Build();
 
 // inside your own Serilog setup:
 configuration.ApplyBasicLogPieces( serviceProvider );
@@ -40,7 +69,7 @@ logger.Information( "Login {@Request}", request );
 // Password renders as "***", InternalNote is omitted - recursively, also in collections.
 ```
 
-On a class, `[LogIgnore]` destructures as the type name only. Independently of attributes, a default sensitive-name list (`Authorization`, `Cookie`, `password`, `token`, `apiKey`, and friends, case-insensitive) is masked in destructured objects, captured bodies and captured headers. Add your own names through `BasicLogOptions.SensitiveNames` or configuration.
+On a class, `[LogIgnore]` destructures as the type name only. Independently of attributes, a default sensitive-name list (`Authorization`, `Cookie`, `password`, `token`, `apiKey`, and friends, case-insensitive) is masked in destructured objects, captured bodies and captured headers. Add your own names with `WithSensitiveNames(...)` or configuration.
 
 ## Request logging and correlation
 
@@ -70,19 +99,25 @@ public sealed class SqlRequestLogStore : IRequestLogStore
     }
 }
 
-builder.Services.AddRequestLogStore<SqlRequestLogStore>();
+builder.Services.AddBasicLog()
+       .WithDefaults()
+       .WithRequestStore<SqlRequestLogStore>()
+       .Build();
 ```
 
 Bodies are size-capped (64 KB by default, truncated with a marker), `[LogIgnore]`-stripped and name-redacted before they reach your store. JSON body stripping is serialized-name aware (`JsonPropertyName` renames and casing differences are honoured); because the middleware sees raw JSON, tell it the DTO type when you want attribute stripping:
 
 ```csharp
-builder.Services.AddRequestLogStore<SqlRequestLogStore>( options =>
-{
-    options.RequestBodyTypeResolver = context => typeof( LoginRequest );
-} );
+builder.Services.AddBasicLog()
+       .WithDefaults()
+       .WithRequestStore<SqlRequestLogStore>( options =>
+       {
+           options.RequestBodyTypeResolver = context => typeof( LoginRequest );
+       } )
+       .Build();
 ```
 
-Without a resolver, sensitive-name redaction still applies. By default writes go through a bounded background queue (single reader, order preserved, flushed on shutdown) so store latency stays off the request path; set `RequestLogOptions.Buffered = false` for direct writes. Store failures are caught and logged, never breaking the request. The scoped `IRequestLogContext` exposes the audit row id and the transaction id; in buffered mode the id may still be null while the request runs.
+Without a resolver, sensitive-name redaction still applies. By default writes go through a bounded background queue (single reader, order preserved, flushed on shutdown) so store latency stays off the request path; set `o.Buffered = false` for direct writes. Store failures are caught and logged, never breaking the request. The scoped `IRequestLogContext` exposes the audit row id and the transaction id; in buffered mode the id may still be null while the request runs.
 
 ## Configuration
 
@@ -101,4 +136,4 @@ Without a resolver, sensitive-name redaction still applies. By default writes go
 }
 ```
 
-The `BasicLog` section binds the options; the standard `Serilog` section is read as usual and wins for sinks and levels it defines. Fluent configuration wins over both, and `BasicLogOptions.ConfigureSerilog` is the escape hatch applied after every default.
+The `BasicLog` section binds the options; the standard `Serilog` section is read as usual and wins for sinks and levels it defines. Verbs win over both, and `ConfigureSerilog(...)` is the escape hatch applied after every default.

@@ -16,7 +16,7 @@ public class RequestLoggingTests
     [ Test ]
     public async Task Correlation_InboundRequestId_IsHonouredEverywhere()
     {
-        await using var app = await TestApp.StartAsync( TestApp.Umbrella() );
+        await using var app = await TestApp.StartAsync( TestApp.Defaults() );
 
         using var request = new HttpRequestMessage( HttpMethod.Get, "/ok" );
         request.Headers.Add( "X-Request-Id", "corr-123" );
@@ -34,7 +34,7 @@ public class RequestLoggingTests
     [ Test ]
     public async Task Correlation_WithoutInboundId_GeneratesOne()
     {
-        await using var app = await TestApp.StartAsync( TestApp.Umbrella() );
+        await using var app = await TestApp.StartAsync( TestApp.Defaults() );
 
         using var response = await app.GetAsync( "/ok" );
 
@@ -51,7 +51,7 @@ public class RequestLoggingTests
     [ Test ]
     public async Task CompletionLog_LevelByOutcome_AndRouteTemplate()
     {
-        await using var app = await TestApp.StartAsync( TestApp.Umbrella() );
+        await using var app = await TestApp.StartAsync( TestApp.Defaults() );
 
         using var ok      = await app.GetAsync( "/items/42" );
         using var missing = await app.GetAsync( "/missing" );
@@ -74,7 +74,7 @@ public class RequestLoggingTests
     public async Task CompletionLog_Exception_IsErrorLevel()
     {
         await using var app = await TestApp.StartAsync(
-            TestApp.Umbrella(),
+            TestApp.Defaults(),
             webApp => webApp.UseExceptionHandler( handler => handler.Run( context =>
             {
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;
@@ -97,8 +97,8 @@ public class RequestLoggingTests
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.Services.AddRequestLogStore<FakeRequestLogStore>( options => options.Buffered = false );
+            TestApp.Defaults()( builder, sink, store );
+            builder.Services.AddBasicLog().WithRequestStore<FakeRequestLogStore>( options => options.Buffered = false ).Build();
         } );
 
         using var response = await app.GetAsync( "/health" );
@@ -113,15 +113,20 @@ public class RequestLoggingTests
     }
 
     [ Test ]
-    public async Task UmbrellaPlusPieces_DoesNotDoubleRegister()
+    public async Task DefaultsPlusExplicitVerbs_DoNotDoubleRegister()
     {
         await using var app = await TestApp.StartAsync( ( builder, sink, store ) =>
         {
-            TestApp.Umbrella()( builder, sink, store );
-            builder.AddBasicLogConsole();
-            builder.AddBasicLogEnrichment();
-            builder.AddBasicLogDestructuring();
-            builder.AddBasicLog();
+            TestApp.Defaults()( builder, sink, store );
+
+            var extra = builder.Services.AddBasicLog()
+                               .WithConsoleSink()
+                               .WithEnrichment()
+                               .WithDestructuring();
+
+            extra.Build();
+            extra.Build();   // second Build is a no-op
+            builder.Services.AddBasicLog().Build();
         } );
 
         using var response = await app.GetAsync( "/ok" );
@@ -133,7 +138,7 @@ public class RequestLoggingTests
     [ Test ]
     public async Task WithoutStore_RequestBodyIsNotBuffered()
     {
-        await using var app = await TestApp.StartAsync( TestApp.Umbrella() );
+        await using var app = await TestApp.StartAsync( TestApp.Defaults() );
 
         using var content  = new StringContent( """{"name":"hassan"}""", Encoding.UTF8, "application/json" );
         using var response = await app.PostAsync( "/echo", content );
@@ -152,7 +157,7 @@ public class RequestLoggingTests
     public async Task ConfigurationSection_MinimumLevel_FiltersCompletionLog()
     {
         await using var app = await TestApp.StartAsync(
-            TestApp.Umbrella(),
+            TestApp.Defaults(),
             configuration: new Dictionary<string, string?>( StringComparer.Ordinal ) { [ "BasicLog:MinimumLevel" ] = "Warning" } );
 
         using var ok      = await app.GetAsync( "/ok" );

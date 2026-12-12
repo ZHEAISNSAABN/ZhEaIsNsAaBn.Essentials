@@ -96,9 +96,9 @@ public class DestructuringTests
     }
 
     [ Test ]
-    public void DestructuringPiece_AloneWithoutUmbrella_StripsAttributedProperties()
+    public void DestructuringVerb_AloneWithoutDefaults_StripsAttributedProperties()
     {
-        // Only the destructuring piece, applied to the application's own logger configuration.
+        // Only the destructuring verb, applied to the application's own logger configuration.
         var structure = Destructure( new LoginRequest() );
 
         Assert.That( Scalar( structure, "Password" ), Is.EqualTo( "***" ) );
@@ -118,7 +118,7 @@ public class DestructuringTests
     {
         var builder = WebApplication.CreateBuilder();
 
-        builder.AddBasicLogDestructuring( options => options.InstallHostIntegration = false );
+        builder.Services.AddBasicLog().WithDestructuring().WithoutHostIntegration().Build();
 
         using var provider = builder.Services.BuildServiceProvider();
 
