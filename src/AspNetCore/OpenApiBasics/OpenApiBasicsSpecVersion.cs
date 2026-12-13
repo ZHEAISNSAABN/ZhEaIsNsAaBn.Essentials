@@ -9,4 +9,3 @@ public enum OpenApiBasicsSpecVersion
     /// <summary>OpenAPI 3.0, for consumers that cannot read 3.1 yet.</summary>
     V30,
 }
-

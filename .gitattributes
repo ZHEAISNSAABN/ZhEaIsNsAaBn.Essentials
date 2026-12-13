@@ -1,2 +1,14 @@
 # CI scripts run under bash on Linux and Git Bash: always LF.
 *.sh text eol=lf
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.dll binary
+*.exe binary
+*.nupkg binary
+*.snupkg binary

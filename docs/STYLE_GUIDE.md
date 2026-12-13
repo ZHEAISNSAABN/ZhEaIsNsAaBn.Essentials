@@ -1,6 +1,6 @@
 # ZhEaIsNsAaBn.Essentials - Style Guide
 
-This project adopts the Generalized Style Guide v2.3.2. Project rules below
+This project adopts the Generalized Style Guide v2.3.3. Project rules below
 are this repo's facts and local decisions; override and bypass tags live in
 "Generalized guide overrides" and nowhere else. Enforcement: editorconfig
 pack severities in `.editorconfig` (tests relaxations in
