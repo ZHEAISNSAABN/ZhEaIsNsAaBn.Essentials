@@ -34,7 +34,7 @@
     <!-- checked 2026-12-12 | published 2026-12-04 | licence Apache-2.0 | verdict PASS -->
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <!-- checked 2026-12-12 | published 2025-11-28 | licence Apache-2.0 | verdict PASS (10.0.0 line: last with a net8.0 asset) -->
-    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
     <!-- checked 2026-12-12 | published 2026-12-04 | licence Apache-2.0 | verdict PASS -->
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
     <!-- checked 2026-12-12 | published 2026-12-04 | licence Apache-2.0 | verdict PASS -->
@@ -52,7 +52,7 @@
          (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89; NU1903 is an error here). Central
          transitive pinning lifts it to the patched servicing line. -->
     <!-- checked 2026-12-12 | published 2026-12-08 | licence MIT | verdict PASS -->
-    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="OpenApi">
