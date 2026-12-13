@@ -27,8 +27,8 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 
 ## Project facts
 
-- **Purpose:** the thin, essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
-- **Stack:** .NET 8 + .NET 10 class libraries; no database, no frontend.
+- **Purpose:** the thin, essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, OpenAPI basics, and domain entity contracts.
+- **Stack:** .NET 8 + .NET 10 class libraries; no database, no frontend. `ZhEaIsNsAaBn.OpenAPI.Basics` is net10.0-only: the native OpenAPI generator, Scalar.AspNetCore and Asp.Versioning 10.x ship no net8.0 asset (Hassan, 2026-12-12).
 - **Deployment:** NuGet packages only - no runtime deployment, and library code handles no user data (ST-PRIV-03).
 - **Auth:** not applicable - the libraries do not authenticate; the ASP.NET Core packages only shape and localize error responses (ST-SEC-13).
 - **Tenancy:** not applicable - stateless building blocks, no tenant data.
@@ -51,11 +51,12 @@ REQUIRED rule, the generalized rule wins unless a tag below says otherwise.
 > Decisions that shape this guide are recorded in the pull requests that made them.
 >
 > **What this repo is:** the thin, essential building blocks for any .NET app - result types, API responses,
-> exception handling, Serilog logging, and OpenAPI basics. A package here must be usable in a library, a console
+> exception handling, Serilog logging, OpenAPI basics, and domain entity contracts. A package here must be usable in a library, a console
 > app, MAUI, or a web app, unless its folder says otherwise (`src/AspNetCore/`, `src/Serilog/`).
 
 **Scope:** `ZhEaIsNsAaBn.LayerResponse` and, as they move here, `ZhEaIsNsAaBn.AspNetCore.APIResponses`,
-`ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers`, `ZhEaIsNsAaBn.OpenAPI.Basics`, `ZhEaIsNsAaBn.Serilog.BasicLog` - and their tests.
+`ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers`, `ZhEaIsNsAaBn.OpenAPI.Basics`, `ZhEaIsNsAaBn.Serilog.BasicLog`,
+`ZhEaIsNsAaBn.Domain` (contracts and attributes only, zero dependencies - Hassan, 2026-12-12) - and their tests.
 **Target:** **`net8.0;net10.0`** for every package unless a package says otherwise. `Nullable` + `ImplicitUsings`
 enabled, `TreatWarningsAsErrors` on.
 **Quality:** every `Dev` push and every PR to `Dev` is analysed by **SonarQube** (S13). A red quality gate = not done.

@@ -22,6 +22,12 @@
     <File Path="docs/docfx-basiclog/docfx.json" />
     <File Path="docs/docfx-basiclog/index.md" />
     <File Path="docs/docfx-basiclog/toc.yml" />
+    <File Path="docs/docfx-openapibasics/docfx.json" />
+    <File Path="docs/docfx-openapibasics/index.md" />
+    <File Path="docs/docfx-openapibasics/toc.yml" />
+    <File Path="docs/docfx-domain/docfx.json" />
+    <File Path="docs/docfx-domain/index.md" />
+    <File Path="docs/docfx-domain/toc.yml" />
     <File Path="docs/docfx/ZhEaIsNsAaBn.LayerResponse/index.md" />
     <File Path="docs/docfx/ZhEaIsNsAaBn.LayerResponse/toc.yml" />
   </Folder>
@@ -31,6 +37,10 @@
   <Folder Name="/src/AspNetCore/">
     <Project Path="src/AspNetCore/APIResponses/ZhEaIsNsAaBn.AspNetCore.APIResponses.csproj" />
     <Project Path="src/AspNetCore/ExceptionHandlers/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.csproj" />
+    <Project Path="src/AspNetCore/OpenApiBasics/ZhEaIsNsAaBn.OpenAPI.Basics.csproj" />
+  </Folder>
+  <Folder Name="/src/Data/">
+    <Project Path="src/Data/Domain/ZhEaIsNsAaBn.Domain.csproj" />
   </Folder>
   <Folder Name="/src/Serilog/">
     <Project Path="src/Serilog/BasicLog/ZhEaIsNsAaBn.Serilog.BasicLog.csproj" />
@@ -41,6 +51,10 @@
   <Folder Name="/tests/AspNetCore/">
     <Project Path="tests/AspNetCore/APIResponses.Tests/ZhEaIsNsAaBn.AspNetCore.APIResponses.Tests.csproj" />
     <Project Path="tests/AspNetCore/ExceptionHandlers.Tests/ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers.Tests.csproj" />
+    <Project Path="tests/AspNetCore/OpenApiBasics.Tests/ZhEaIsNsAaBn.OpenAPI.Basics.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Data/">
+    <Project Path="tests/Data/Domain.Tests/ZhEaIsNsAaBn.Domain.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Serilog/">
     <Project Path="tests/Serilog/BasicLog.Tests/ZhEaIsNsAaBn.Serilog.BasicLog.Tests.csproj" />

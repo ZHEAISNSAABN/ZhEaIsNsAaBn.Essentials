@@ -1,0 +1,13 @@
+# ZhEaIsNsAaBn.OpenAPI.Basics
+
+> OpenAPI basics for ASP.NET Core on the native Microsoft.AspNetCore.OpenApi generator (no Swashbuckle), net10.0 only: fluent builder registration, per-version documents, security schemes wired from authentication, BaseResponse/Error envelope schemas with auto-generated ProblemDetails error examples, three example layers (endpoint-local WithExample verbs, controller attributes, property schema examples), Scalar UI dev-only by default, JSON document default with YAML option, and build-time spec plus .http file generation.
+
+## Docs
+
+- [Overview](https://hassanragai.dev/Documentations/Essentials/OpenApiBasics/): install, quick start.
+- [Getting started](https://hassanragai.dev/Documentations/Essentials/OpenApiBasics/getting-started.html): builder verbs, security, envelope, examples, generation, configuration.
+
+## API
+
+- [API reference](https://hassanragai.dev/Documentations/Essentials/OpenApiBasics/api/ZhEaIsNsAaBn.OpenAPI.Basics/): generated from XML docs with examples.
+- [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.OpenAPI.Basics): package page, versions and release notes.
