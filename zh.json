@@ -11,5 +11,8 @@
     "--fail-on",
     "material",
     "--summary-only"
+  ],
+  "languages": [
+    "ar"
   ]
 }
