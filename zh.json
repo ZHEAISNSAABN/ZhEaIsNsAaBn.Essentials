@@ -32,8 +32,15 @@
       "style-guide": true,
       "skill-install": true,
       "legacy-warn": false,
-      "package-profile": false,
-      "python-types": false
+      "package-profile": true,
+      "python-types": true
     }
-  }
+  },
+  "profiles": [
+    {
+      "name": "zheaisnsaabn",
+      "source": "builtin",
+      "copiedVersion": 1
+    }
+  ]
 }
