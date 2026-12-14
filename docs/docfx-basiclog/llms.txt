@@ -1,0 +1,13 @@
+# ZhEaIsNsAaBn.Serilog.BasicLog
+
+> Lean Serilog defaults for ASP.NET Core: bootstrap logger, console sink (Compact JSON outside Development, readable template in Development), correlation and enrichment on every event, [LogIgnore] destructuring and body stripping, sensitive-name redaction, one request-completion log per request, and an opt-in request-audit capture where the consumer owns the storage. No vendor sinks bundled. Fluent builder registration: AddBasicLog() with piece verbs, defaults when no verbs are named.
+
+## Docs
+
+- [Overview](https://hassanragai.dev/Documentations/Essentials/BasicLog/): install, quick start.
+- [Getting started](https://hassanragai.dev/Documentations/Essentials/BasicLog/getting-started.html): builder verbs, [LogIgnore], request-audit capture, configuration.
+
+## API
+
+- [API reference](https://hassanragai.dev/Documentations/Essentials/BasicLog/api/ZhEaIsNsAaBn.Serilog.BasicLog/): generated from XML docs with examples.
+- [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.Serilog.BasicLog): package page, versions and release notes.

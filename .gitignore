@@ -497,6 +497,81 @@ docs/docfx-apiresponses/obj/
 docs/docfx-exceptionhandlers/_site/
 docs/docfx-exceptionhandlers/api/
 docs/docfx-exceptionhandlers/obj/
+docs/docfx-basiclog/_site/
+docs/docfx-basiclog/api/
+docs/docfx-basiclog/obj/
+docs/docfx-openapibasics/_site/
+docs/docfx-openapibasics/api/
+docs/docfx-openapibasics/obj/
+docs/docfx-domain/_site/
+docs/docfx-domain/api/
+docs/docfx-domain/obj/
 
 # SlopThreshold tools venv (pip model; created by scripts/install-tools.sh)
 .venv-tools/
+# >>> zh adopt gitignore: universal-os-editor-temp (SlopThreshold) >>>
+# Added by zh adopt because: OS and editor temp files are machine-local noise; they create diff churn and leak local filesystem habits.
+# Provenance: local section(s) ['Mac OS', 'System files', 'Visual Studio .gitignore (OS parts)'] + online template(s) ['github/gitignore Global/macOS.gitignore', 'Global/Windows.gitignore', 'Global/Linux.gitignore'].
+# Applies when: Every repo. Machine-local OS metadata and editor temp files are never source.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+Desktop.ini
+*.swo
+# <<< zh adopt gitignore: universal-os-editor-temp <<<
+# >>> zh adopt gitignore: secrets-and-local-config (SlopThreshold) >>>
+# Added by zh adopt because: Env files and keys almost always hold credentials; a committed secret is a leaked secret and must be rotated, not merely ignored later.
+# Provenance: local section(s) ['(local .env tracked in DLI repos; *.pfx in VisualStudio template)'] + online template(s) ['Node.gitignore dotenv section', 'certificates/secrets baseline'].
+# Applies when: Every repo. Local env files and credential material must never enter history.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.tfstate
+*.tfstate.*
+# <<< zh adopt gitignore: secrets-and-local-config <<<
+# >>> zh adopt gitignore: jetbrains-rider (SlopThreshold) >>>
+# Added by zh adopt because: IDE workspace state is per-developer; the DLI backend tracked 13-14 .idea files because they were committed before the ignore rule existed.
+# Provenance: local section(s) ['ReSharper is a .NET coding add-in', 'JetBrains sections in local templates', '.idea/.gitignore nested files'] + online template(s) ['Global/JetBrains.gitignore'].
+# Applies when: Team uses Rider, IntelliJ, WebStorm, PyCharm or DataGrip. Proven needed: DLI repos tracked .idea files despite ignore rules.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+*.iml
+*.iws
+*.ipr
+# <<< zh adopt gitignore: jetbrains-rider <<<
+# >>> zh adopt gitignore: vscode-editor (SlopThreshold) >>>
+# Added by zh adopt because: Personal editor state stays local while team-shared VS Code config remains reviewable source.
+# Provenance: local section(s) ['IDEs and editors (local VS Code blocks)'] + online template(s) ['Global/VisualStudioCode.gitignore'].
+# Applies when: Team uses VS Code; shared settings/tasks/launch/extensions stay tracked via negations.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+!.vscode/*.code-snippets
+# <<< zh adopt gitignore: vscode-editor <<<
+# >>> zh adopt gitignore: test-and-coverage-output (SlopThreshold) >>>
+# Added by zh adopt because: Test and coverage outputs are regenerated per run and are machine-specific.
+# Provenance: local section(s) ['MSTest test Results', 'DotCover is a Code Coverage Tool', 'Visual Studio code coverage results', 'NCrunch'] + online template(s) ['VisualStudio.gitignore test sections', 'Node.gitignore coverage section'].
+# Applies when: Repo runs unit/integration/e2e tests or coverage tools.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+TestResults/
+*.trx
+coverage/
+*.lcov
+playwright-report/
+cypress/videos/
+cypress/screenshots/
+# <<< zh adopt gitignore: test-and-coverage-output <<<
+# >>> zh adopt gitignore: slopthreshold-tooling (SlopThreshold) >>>
+# Added by zh adopt because: Local gate tooling state is personal workflow, not project source; the 2026-12-08 ACIG baseline decision moved these lines to .git/info/exclude.
+# Provenance: local section(s) ['zh adopt baseline (GITIGNORE_BASELINE in tools/zh.py)'] + online template(s) none (local extraction only).
+# Applies when: zh adopt installs local tooling. In ZhEaIsNsAaBn-owned repos this goes in .gitignore; in employer/neutral repos it goes to .git/info/exclude so personal tooling names are not pushed.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+.slopthreshold/
+# <<< zh adopt gitignore: slopthreshold-tooling <<<
+# >>> zh adopt gitignore: agent-wiring (SlopThreshold) >>>
+# Added by zh adopt because: Agent hook wiring is generated from the pinned zh templates by zh hooks install (run by scripts/install-tools.sh), so tracking it only creates diff churn; recreate it after cloning instead. Personal Claude Code settings belong in .claude/settings.local.json.
+# Provenance: local section(s) ['ai-hooks-pack templates (packs/ai-hooks-pack)'] + online template(s) none (local extraction only).
+# Applies when: Every adopted repo: the wiring is recreated by zh hooks install from the pinned zh templates, so it stays out of git.
+# Existing .gitignore lines above were not modified, reordered or deleted by adoption.
+.claude/settings.json
+.codex/hooks.json
+.cursor/rules/slopthreshold.mdc
+# <<< zh adopt gitignore: agent-wiring <<<

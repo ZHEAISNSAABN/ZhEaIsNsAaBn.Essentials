@@ -5,7 +5,7 @@
 [![SonarQube ](https://hassanragai.dev/BuildReports/essentials/sonar/alert_status.svg)](https://hassanragai.dev/BuildReports/essentials/sonar/)
 [![SlopThreshold](https://hassanragai.dev/BuildReports/essentials/badges/slopthreshold.svg)](https://hassanragai.dev/BuildReports/essentials/)
 
-Essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, and OpenAPI basics.
+Essential building blocks for any .NET app - result types, API responses, exception handling, Serilog logging, OpenAPI basics, and domain entity contracts.
 
 Reusable `ZhEaIsNsAaBn.*` NuGet packages for .NET 8 and .NET 10.
 
@@ -19,10 +19,13 @@ truth; if code and the guide disagree, the guide wins.
 | `ZhEaIsNsAaBn.LayerResponse` | `LayerResponse` / `LayerResponse<T>` result type with coded, localizable `Error` records | <https://hassanragai.dev/Documentations/Essentials/LayerResponse/> |
 | `ZhEaIsNsAaBn.AspNetCore.APIResponses` | `LayerResponse` results as HTTP responses: `BaseResponse` envelope, status mapping, error localization | <https://hassanragai.dev/Documentations/Essentials/APIResponses/> |
 | `ZhEaIsNsAaBn.AspNetCore.ExceptionHandlers` | Exception handlers answering with the `BaseResponse` envelope, fluent builder, problem details in the same shape | <https://hassanragai.dev/Documentations/Essentials/ExceptionHandlers/> |
+| `ZhEaIsNsAaBn.Serilog.BasicLog` | Lean Serilog defaults: console sink, correlation, `[LogIgnore]` redaction, request logging and opt-in request-audit capture into your own store | <https://hassanragai.dev/Documentations/Essentials/BasicLog/> |
+| `ZhEaIsNsAaBn.OpenAPI.Basics` | OpenAPI on the native generator (net10.0 only): per-version documents, security from authentication, envelope error examples, three example layers, Scalar UI, spec + `.http` generation | <https://hassanragai.dev/Documentations/Essentials/OpenApiBasics/> |
+| `ZhEaIsNsAaBn.Domain` | Entity contracts and role attributes: base, audit, soft-delete and status interfaces with value-type keys; zero dependencies, no EF Core | <https://hassanragai.dev/Documentations/Essentials/Domain/> |
 
-Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` (likewise for the other two).
+Install: `dotnet add package ZhEaIsNsAaBn.LayerResponse` (likewise for the others).
 
-Parked for now: `OpenAPI.Basics`, `Serilog.BasicLog`, the FluentValidation handler and the EFCore exception-handler variant.
+Parked for now: the FluentValidation handler and the EFCore exception-handler variant.
 
 ## Status
 
@@ -46,8 +49,9 @@ The old repositories are archived as-is, defects included — they are the recor
 |---|---|
 | `docs/` | `STYLE_GUIDE.md` and the DocFX sites |
 | `src/Core/` | Shared result types, usable in any .NET app (library, console, MAUI, web) |
-| `src/AspNetCore/` | ASP.NET Core packages (`APIResponses`, `ExceptionHandlers`) |
-| `src/Serilog/` | Serilog packages (planned) |
+| `src/AspNetCore/` | ASP.NET Core packages (`APIResponses`, `ExceptionHandlers`, `OpenApiBasics`) |
+| `src/Serilog/` | Serilog packages (`BasicLog`) |
+| `src/Data/` | Data contracts (`Domain`) |
 | `tests/<Folder>/` | Test projects, same folders as `src/` |
 
 ## Rules
@@ -108,13 +112,16 @@ Each package's API reference and guide, built by this repo from its own source, 
 `/uat/`, `/prod/`; Prod versions `/prod/<version>/`, e.g. `0.9.0`).
 
 Generated with [DocFX](https://dotnet.github.io/docfx/) (one site per package:
-`docs/docfx/`, `docs/docfx-apiresponses/`, `docs/docfx-exceptionhandlers/` - metadata
+`docs/docfx/`, `docs/docfx-apiresponses/`, `docs/docfx-exceptionhandlers/`,
+`docs/docfx-basiclog/`, `docs/docfx-openapibasics/`, `docs/docfx-domain/` - metadata
 from this repo's own source, `TargetFramework` net10.0), themed with the UiKit Sunset theme
 (`hassanragai.dev/uikit/themes/sunset.css`, ribbon logo). CI builds each site when that
 package's docs inputs changed (a broken `docfx.json` or a missing XML doc in changed code
 fails the build; unchanged packages keep their published snapshot) and deploys each from Dev, UAT
 and Prod runs to its own Cloudflare Pages project (`zheaisnsaabn-docs-layerresponse`,
-`zheaisnsaabn-docs-apiresponses`, `zheaisnsaabn-docs-exceptionhandlers`). The hub
+`zheaisnsaabn-docs-apiresponses`, `zheaisnsaabn-docs-exceptionhandlers`,
+`zheaisnsaabn-docs-basiclog`, `zheaisnsaabn-docs-openapibasics`,
+`zheaisnsaabn-docs-domain`). The hub
 (landing + guides for all packages) lives in `ZhEaIsNsAaBn.Documentations`.
 
 The `hassanragai.dev/Documentations/*` route on the `documentations-proxy` Worker exists

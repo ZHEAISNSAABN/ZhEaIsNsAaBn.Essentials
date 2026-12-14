@@ -1,0 +1,13 @@
+# ZhEaIsNsAaBn.Domain
+
+> Entity contracts for .NET: base, audit, soft-delete and status interfaces with value-type keys (int/Guid/generic), plus role attributes ([SoftDeleteFlag], [CreatedDate], [SeedIgnore], ...) for entities that do not implement the interfaces. Contracts and attributes only - zero dependencies, no EF Core, no ASP.NET Core. Targets net8.0 and net10.0.
+
+## Docs
+
+- [Overview](https://hassanragai.dev/Documentations/Essentials/Domain/): install, quick start.
+- [Getting started](https://hassanragai.dev/Documentations/Essentials/Domain/getting-started.html): contract catalog, attribute roles, scope boundaries.
+
+## API
+
+- [API reference](https://hassanragai.dev/Documentations/Essentials/Domain/api/ZhEaIsNsAaBn.Domain/): generated from XML docs.
+- [NuGet](https://www.nuget.org/packages/ZhEaIsNsAaBn.Domain): package page, versions and release notes.
