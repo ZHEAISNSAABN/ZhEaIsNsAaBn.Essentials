@@ -10,4 +10,3 @@ internal enum BasicLogPieces
     Destructuring = 4,
     RequestLogging = 8,
 }
-

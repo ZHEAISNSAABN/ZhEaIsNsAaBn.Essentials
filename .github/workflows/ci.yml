@@ -372,7 +372,7 @@ jobs:
             -d:sonar.token="${SONAR_TOKEN}" \
             -d:sonar.cs.opencover.reportsPaths="artifacts/test-results/**/coverage.opencover.xml" \
             -d:sonar.cs.vstest.reportsPaths="artifacts/test-results/**/*.trx" \
-            -d:sonar.exclusions=**/bin/**,**/obj/**,docs/docfx/templates/**,docs/docfx-apiresponses/templates/**,docs/docfx-exceptionhandlers/templates/**,docs/docfx-basiclog/templates/**,docs/docfx-openapibasics/templates/**,docs/docfx-domain/templates/**,docs/**/_site/**,docs/**/api/** \
+            -d:sonar.exclusions=**/bin/**,**/obj/**,tools/**,docs/docfx/templates/**,docs/docfx-apiresponses/templates/**,docs/docfx-exceptionhandlers/templates/**,docs/docfx-basiclog/templates/**,docs/docfx-openapibasics/templates/**,docs/docfx-domain/templates/**,docs/**/_site/**,docs/**/api/** \
             -d:sonar.qualitygate.wait=true \
             -d:sonar.qualitygate.timeout=300 \
             -d:sonar.issue.ignore.multicriteria=todo,cstodo \

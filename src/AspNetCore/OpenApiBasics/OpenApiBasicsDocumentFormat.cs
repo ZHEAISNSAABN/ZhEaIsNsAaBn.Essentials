@@ -9,4 +9,3 @@ public enum OpenApiBasicsDocumentFormat
     /// <summary>YAML (opt-in via <see cref="OpenApiBasicsBuilder.WithYaml"/>).</summary>
     Yaml,
 }
-
