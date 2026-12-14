@@ -15,8 +15,9 @@
 # - Variables: SONAR_HOST_URL, SONAR_PROJECT_KEY (= the key in sonar-project.properties),
 #   CLOUDFLARE_ACCOUNT_ID, REPORTS_KV_ID, CLOUDFLARE_KV_DOCS_ID
 # - Secrets: SONAR_TOKEN, SONAR_BADGE_TOKEN
-# - Environment "reports" (deployment branches: Dev, UAT, Prod - the deploy jobs run on all
-#   three; widen the environment's deployment branches before the first UAT/Prod run):
+# - Environment "reports" (deployment branches: UAT, Prod - Cloudflare publishing rule
+#   2026-12-14: automatic publish only from Prod, one-click manual (workflow_dispatch) for
+#   UAT, Dev never publishes; Dev/UAT still build docs/reports in CI without deploying):
 #   secret CLOUDFLARE_API_TOKEN
 # - Secrets for publishing: NUGET_PRIVATE_FEED_URL, NUGET_PRIVATE_FEED_API_KEY
 #   (GitHub Packages, Dev/UAT) and NUGET_USER (the nuget.org profile name, for trusted
@@ -400,7 +401,7 @@ jobs:
       # docfx.json or a missing XML doc in changed code fails the build the same way a
       # broken test does; an unchanged package keeps its published snapshot. The site is
       # uploaded as an artifact and published by the
-      # publish-docs job on Dev, UAT and Prod runs. Built by the publisher's build-docs
+      # publish-docs job (Prod push, or manual dispatch on UAT/Prod; never Dev). Built by the publisher's build-docs
       # action (docfx mode): it copies the shared Sunset template into
       # docs/docfx/templates/zheaisnsaabn (the local copy is gone - one template, in
       # BuildReports), restores the dotnet tools and runs DocFX. The Setup .NET step above
@@ -1099,7 +1100,7 @@ jobs:
   publish-reports:
     name: Publish reports
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-reports.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -1128,7 +1129,7 @@ jobs:
     # Skipped when the package's docs inputs did not change: the published
     # snapshot already matches this code, and registering the run would only
     # churn the registry (a manual run republishes everything).
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_layerresponse_changed == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) && needs.build.outputs.docs_layerresponse_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -1153,7 +1154,7 @@ jobs:
   publish-docs-apiresponses:
     name: Publish docs (APIResponses)
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_apiresponses_changed == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) && needs.build.outputs.docs_apiresponses_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -1179,7 +1180,7 @@ jobs:
   publish-docs-exceptionhandlers:
     name: Publish docs (ExceptionHandlers)
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_exceptionhandlers_changed == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) && needs.build.outputs.docs_exceptionhandlers_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -1204,7 +1205,7 @@ jobs:
   publish-docs-basiclog:
     name: Publish docs (BasicLog)
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_basiclog_changed == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) && needs.build.outputs.docs_basiclog_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -1229,7 +1230,7 @@ jobs:
   publish-docs-openapibasics:
     name: Publish docs (OpenApiBasics)
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_openapibasics_changed == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) && needs.build.outputs.docs_openapibasics_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
@@ -1254,7 +1255,7 @@ jobs:
   publish-docs-domain:
     name: Publish docs (Domain)
     needs: build
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.build.outputs.docs_domain_changed == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref_name == 'Prod') || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'UAT' || github.ref_name == 'Prod'))) && needs.build.outputs.docs_domain_changed == 'true' }}
     permissions:
       actions: read   # download this run's artifacts
     uses: ZHEAISNSAABN/ZhEaIsNsAaBn.BuildReports/.github/workflows/publish-docs.yml@b633c56e2b253fd793382465628af62650b73710 # BuildReports v1.1.0 2026-12-10
