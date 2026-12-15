@@ -55,15 +55,13 @@ public static class APIResponsesRegistration
 
         foreach ( var (field, state) in context.ModelState )
         {
-            foreach ( var error in state.Errors )
-            {
-                var message = string.IsNullOrWhiteSpace( error.ErrorMessage ) ? "The value is invalid." : error.ErrorMessage;
-
-                errors.Add( new Error( string.IsNullOrWhiteSpace( field ) ? nameof( CommonErrors.ValidationFailed ) : field, "Validation", message )
-                            {
-                                Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = field },
-                            } );
-            }
+            errors.AddRange( state.Errors.Select( error => new Error(
+                                                              string.IsNullOrWhiteSpace( field ) ? nameof( CommonErrors.ValidationFailed ) : field,
+                                                              "Validation",
+                                                              string.IsNullOrWhiteSpace( error.ErrorMessage ) ? "The value is invalid." : error.ErrorMessage )
+                                                          {
+                                                              Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = field },
+                                                          } ) );
         }
 
 

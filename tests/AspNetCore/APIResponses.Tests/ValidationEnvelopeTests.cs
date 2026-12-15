@@ -82,7 +82,7 @@ public class ValidationEnvelopeTests
         var behavior = provider.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value;
 
         var httpContext = new DefaultHttpContext { RequestServices = provider };
-        httpContext.Features.Set<IRequestCultureFeature>( new RequestCultureFeature( new RequestCulture( CultureInfo.GetCultureInfo( culture ) ), null ) );
+        httpContext.Features.Set<IRequestCultureFeature>( new RequestCultureFeature( new RequestCulture( CultureInfo.GetCultureInfo( culture ) ), provider: null ) );
         httpContext.Response.Body = new MemoryStream();
 
         var modelState = new ModelStateDictionary();
