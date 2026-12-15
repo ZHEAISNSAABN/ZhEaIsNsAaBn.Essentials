@@ -30,9 +30,12 @@ public class ValidationEnvelopeTests
 
             var body = (BaseResponse) result.Value!;
             Assert.That( body.Status, Is.EqualTo( 400 ) );
-            Assert.That( body.Errors!.Select( e => e.Code ), Is.EqualTo( _codes ) );
-            Assert.That( body.Errors![ 1 ].Message, Is.EqualTo( "The Email field is required." ) );
-            Assert.That( body.Errors[ 1 ].Arguments![ "Field" ], Is.EqualTo( "Email" ) );
+            Assert.That( body.Errors![ 0 ].Code, Is.EqualTo( "ValidationFailed" ) );
+            Assert.That( body.Errors.Select( e => e.Code ), Is.EquivalentTo( _codes ) );
+
+            var email = body.Errors.Single( e => e.Code == "Email" );
+            Assert.That( email.Message, Is.EqualTo( "The Email field is required." ) );
+            Assert.That( email.Arguments![ "Field" ], Is.EqualTo( "Email" ) );
         } );
     }
 
