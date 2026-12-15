@@ -1,8 +1,8 @@
 # SlopThreshold checkers (zh), pinned exactly with hashes (ST-DEP-04).
-# Evidence: 2.4.0 published on PyPI 2026-12-14. Hashes verified against
-# https://pypi.org/pypi/slopthreshold/2.4.0/json on 2026-12-14.
+# Evidence: 2.5.0 published on PyPI 2026-12-14. Hashes verified against
+# https://pypi.org/pypi/slopthreshold/2.5.0/json on 2026-12-14.
 # Bump procedure: set the new version, replace both hashes with the PyPI digests
 # for that version (wheel + sdist), re-run scripts/install-tools.sh + zh doctor.
-slopthreshold==2.4.0 \
-    --hash=sha256:edb7247e8989d6c23d8d5624b2798580b77ae625d72663cf45ca675ab2dd1687 \
-    --hash=sha256:5ba527f7d33127d4ae8541ba0ec1e6af31fd1d20d75b888dc394145926a1d451
+slopthreshold==2.5.0 \
+    --hash=sha256:863fe79fcf695282d6ed9df393628c0a32a8d6f60b758c0f0eaf0257c1795db4 \
+    --hash=sha256:317c04db7aed1236b4a9f8176861fa616bf0dfedc9752ca2a0bb662834726439
