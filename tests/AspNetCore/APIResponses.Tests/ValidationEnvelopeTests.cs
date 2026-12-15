@@ -71,7 +71,8 @@ public class ValidationEnvelopeTests
 
     private static async Task<(ObjectResult Result, HttpContext HttpContext)> InvokeAsync( Action<IServiceCollection> register, string culture = "en" )
     {
-        var services = new ServiceCollection();
+        var services = new ServiceCollection().AddLogging();
+        services.AddMvcCore();
         register( services );
 
         await using var provider = services.BuildServiceProvider();
