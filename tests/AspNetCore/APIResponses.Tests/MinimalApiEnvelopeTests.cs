@@ -30,7 +30,7 @@ public class MinimalApiEnvelopeTests
 
 
         httpContext.Response.Body.Position = 0;
-        using var document = await JsonDocument.ParseAsync( httpContext.Response.Body );
+        using var document = await JsonDocument.ParseAsync( httpContext.Response.Body, cancellationToken: TestContext.CurrentContext.CancellationToken );
         var entry = document.RootElement.GetProperty( "errors" )[ 0 ];
 
         Assert.Multiple( () =>
