@@ -78,7 +78,7 @@
     <!-- checked 2026-12-11 | published 2026-11-20 | licence LGPL-3.0 (licenseExpression empty on nuget.org) | verdict PASS -->
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
     <!-- checked 2026-12-11 | published 2026-12-01 | licence MIT | verdict PASS -->
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.346" />
     <!-- checked 2026-12-11 | published 2026-10-04 | licence Apache-2.0 | verdict PASS -->
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
   </ItemGroup>
