@@ -132,6 +132,25 @@ public class BaseResponse
         return new BaseResponseResult( this );
     }
 
+    /// <summary>
+    /// The minimal-API form of <see cref="ToAPI"/>: an <see cref="IResult"/> writing the same envelope (status resolved
+    /// with the app's <see cref="APIResponsesSettings"/>, errors localized when <c>AddErrorLocalization()</c> was called,
+    /// <see cref="Error.Details"/> serialized inside each error entry).
+    /// </summary>
+    /// <param name="httpContext">The request; when given, fills <see cref="TraceId"/> (if empty) and <see cref="TransId"/>.</param>
+    /// <returns>The result to return from a minimal-API endpoint.</returns>
+    public IResult ToMinimalAPI( HttpContext? httpContext )
+    {
+        if ( httpContext is not null )
+        {
+            TraceId ??= httpContext.TraceIdentifier;
+            TransId =   httpContext.Items[ "transId" ]?.ToString() ?? string.Empty;
+        }
+
+
+        return new BaseResponseMinimalResult( this );
+    }
+
 
     /// <summary><see langword="true"/> when <see cref="Status"/> was mapped from <see cref="Errors"/> (not set explicitly).</summary>
     internal bool StatusFromErrors { get; private protected set; }

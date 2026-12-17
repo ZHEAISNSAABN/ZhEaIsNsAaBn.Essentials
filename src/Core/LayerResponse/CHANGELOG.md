@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+`Error.Details`: machine-readable, caller-safe details (e.g. `rule`) serialized inside the error entry as `details`. `AdditionalData` stays logs-only and never serialized; `Details` is the explicit wire-contract counterpart. Not part of equality.
+
 ## 0.9.2
 Analyzer cleanup from the SlopThreshold 2.3.0 adoption (named arguments, invariant-culture formatting, documentation fixes). No API or behavior changes.
 
