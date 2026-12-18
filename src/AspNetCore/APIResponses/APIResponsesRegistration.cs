@@ -18,7 +18,10 @@ public static class APIResponsesRegistration
 
     /// <summary>
     /// Registers <see cref="APIResponsesSettings"/> (as <c>IOptions</c>) so <c>ToAPI</c> results map error codes and categories to
-    /// HTTP statuses with the app's overrides. Without this call the built-in defaults apply.
+    /// HTTP statuses with the app's overrides, and answers automatic <c>[ApiController]</c> model-validation failures with the
+    /// <see cref="BaseResponse"/> envelope (<c>ValidationFailed</c> first, localized when <c>AddErrorLocalization()</c> is registered,
+    /// then one error per field message) instead of the default ProblemDetails; opt out with
+    /// <see cref="APIResponsesSettings.ValidationEnvelope"/> = <see langword="false"/>. Without this call the built-in defaults apply.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Overrides, e.g. <c>s =&gt; s.MapCode( "PolicyExpired", HttpStatusCode.Gone )</c>.</param>
@@ -33,7 +36,36 @@ public static class APIResponsesRegistration
         if ( configure is not null ) { options.Configure( configure ); }
 
 
+        var settings = new APIResponsesSettings();
+        configure?.Invoke( settings );
+
+        if ( settings.ValidationEnvelope )
+        {
+            services.Configure<ApiBehaviorOptions>( behavior => behavior.InvalidModelStateResponseFactory = ValidationEnvelope );
+        }
+
+
         return services;
+    }
+
+    // Automatic [ApiController] validation: same envelope as every other failure, field messages preserved.
+    private static ObjectResult ValidationEnvelope( ActionContext context )
+    {
+        var errors = new List<Error> { CommonErrors.ValidationFailed };
+
+        foreach ( var (field, state) in context.ModelState )
+        {
+            errors.AddRange( state.Errors.Select( error => new Error(
+                                                              string.IsNullOrWhiteSpace( field ) ? nameof( CommonErrors.ValidationFailed ) : field,
+                                                              "Validation",
+                                                              string.IsNullOrWhiteSpace( error.ErrorMessage ) ? "The value is invalid." : error.ErrorMessage )
+                                                          {
+                                                              Arguments = new Dictionary<string, object?>( StringComparer.Ordinal ) { [ "Field" ] = field },
+                                                          } ) );
+        }
+
+
+        return BaseResponse.BadRequest( errors ).ToAPI( context.HttpContext );
     }
 
     /// <summary>

@@ -61,6 +61,13 @@ public sealed class APIResponsesSettings
     private readonly Dictionary<string, HttpStatusCode> _codes      = new( StringComparer.OrdinalIgnoreCase );
 
 
+    /// <summary>
+    /// Answer automatic <c>[ApiController]</c> model-validation failures with the <see cref="BaseResponse"/> envelope
+    /// (<c>ValidationFailed</c> first, then one error per field message) instead of the default ProblemDetails.
+    /// Default: <see langword="true"/>; set <see langword="false"/> to keep the framework response.
+    /// </summary>
+    public bool ValidationEnvelope { get; set; } = true;
+
     /// <summary>The status when neither the code nor the category is mapped. Default: 400.</summary>
     public HttpStatusCode Fallback { get; set; } = HttpStatusCode.BadRequest;
 

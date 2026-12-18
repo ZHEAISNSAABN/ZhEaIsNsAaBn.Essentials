@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.3
+
+`BaseResponse.ToMinimalAPI(httpContext)` (and `BaseResponseMinimalResult`): the envelope writer for minimal APIs, same status resolution and localization as `ToAPI`. `Error.Details` (LayerResponse 0.9.3) serializes inside each error entry; `AdditionalData` remains logs-only.
+
+## 0.9.2
+
+Automatic `[ApiController]` model-validation failures now answer with the `BaseResponse` envelope by default when `AddAPIResponses()` is registered: `ValidationFailed` first (localized when `AddErrorLocalization()` is registered), then one error per field message with the field name as its code and a `Field` argument. Opt out with `s.ValidationEnvelope = false` to keep the framework ProblemDetails response.
+
 ## 0.9.1
 Analyzer cleanup from the SlopThreshold 2.3.0 adoption (named arguments, documentation fixes). No API or behavior changes. LayerResponse dependency moves to 0.9.2.
 
