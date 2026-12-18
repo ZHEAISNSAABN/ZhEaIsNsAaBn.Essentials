@@ -41,6 +41,7 @@ public sealed record Error
 
     private readonly string _code = string.Empty;
     private readonly IReadOnlyDictionary<string, object?>? _arguments;
+    private readonly IReadOnlyDictionary<string, object?>? _details;
     private readonly IReadOnlyDictionary<string, object> _additionalData = EmptyData;
 
 
@@ -157,6 +158,19 @@ public sealed record Error
     /// </summary>
     [ JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull ) ]
     public LocalizedMessage? LocalizedMessage { get; init; }
+
+    /// <summary>
+    /// Machine-readable details for the caller, e.g. <c>rule</c> -&gt; <c>"destination_allowlist"</c>: serialized inside the
+    /// error entry as <c>details</c>, so put only values that are safe to show the caller. Unlike <see cref="Arguments"/>
+    /// these fill no message placeholders, and unlike <see cref="AdditionalData"/> (logs only, never serialized) they are
+    /// part of the wire contract. <see langword="null"/> when not set; the error owns a copy. Not part of equality.
+    /// </summary>
+    [ JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull ) ]
+    public IReadOnlyDictionary<string, object?>? Details
+    {
+        get => _details;
+        init => _details = value is null ? null : SnapshotArguments( value );
+    }
 
     /// <summary>How serious the error is.</summary>
     public Severity Severity { get; init; }
