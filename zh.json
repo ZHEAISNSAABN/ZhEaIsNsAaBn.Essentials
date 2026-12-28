@@ -18,12 +18,12 @@
   "adopt": {
     "template": "full",
     "smell": "semi-smelly",
-    "decided_in": "2.5.0",
+    "decided_in": "2.9.0",
     "features": {
       "gitignore": true,
       "editorconfig": true,
       "hooks-wiring": true,
-      "ci-workflows": true,
+      "ci-workflows": false,
       "codeowners": true,
       "dependabot": true,
       "baseline": true,
@@ -33,7 +33,14 @@
       "skill-install": true,
       "legacy-warn": false,
       "package-profile": true,
-      "python-types": true
+      "python-types": true,
+      "licenses": false,
+      "api-diff": false,
+      "deadcode": false,
+      "packaging": false,
+      "complexity": false,
+      "mutation": false,
+      "flaky": false
     }
   },
   "profiles": [
