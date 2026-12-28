@@ -10,9 +10,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.344, )",
-        "resolved": "3.0.344",
-        "contentHash": "SoujFQ4sDV+tx0NzVKq6mfjpguPJHySmylKoSJvh/FlHc38Dd4R43a9kNF1zH8inxtB40pzkbgUuk5Sk2l3PWA=="
+        "requested": "[3.0.357, )",
+        "resolved": "3.0.357",
+        "contentHash": "nzWNUgf4ajISwua79dVBrv0fFCXwHWIFGUONrKsmdysiuRrkok8UIvmmETY5ZRmRGhcdrCBBBTyj2ce34Dny9w=="
       },
       "Microsoft.AspNetCore.Mvc.Testing": {
         "type": "Direct",
@@ -156,7 +156,7 @@
       "zheaisnsaabn.aspnetcore.apiresponses": {
         "type": "Project",
         "dependencies": {
-          "ZhEaIsNsAaBn.LayerResponse": "[0.9.2-dev-0001, )"
+          "ZhEaIsNsAaBn.LayerResponse": "[0.9.3-dev-0001, )"
         }
       },
       "zheaisnsaabn.layerresponse": {
@@ -171,7 +171,7 @@
           "Asp.Versioning.OpenApi": "[10.2.3, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ZhEaIsNsAaBn.AspNetCore.APIResponses": "[0.9.1-dev-0001, )"
+          "ZhEaIsNsAaBn.AspNetCore.APIResponses": "[0.9.3-dev-0001, )"
         }
       },
       "Asp.Versioning.Http": {
