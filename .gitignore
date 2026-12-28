@@ -566,6 +566,15 @@ cypress/screenshots/
 # Existing .gitignore lines above were not modified, reordered or deleted by adoption.
 .slopthreshold/
 # <<< zh adopt gitignore: slopthreshold-tooling <<<
+# Gate-required files stay committed (package-profile + python-types on):
+# CI has no local adoption, so these three must travel with the repo.
+!.slopthreshold/
+.slopthreshold/*
+!.slopthreshold/profiles/
+!.slopthreshold/profiles/zheaisnsaabn/
+!.slopthreshold/profiles/zheaisnsaabn/profile.json
+!.slopthreshold/profiles/zheaisnsaabn/usage.md
+!.slopthreshold/type-exemptions.txt
 # >>> zh adopt gitignore: agent-wiring (SlopThreshold) >>>
 # Added by zh adopt because: Agent hook wiring is generated from the pinned zh templates by zh hooks install (run by scripts/install-tools.sh), so tracking it only creates diff churn; recreate it after cloning instead. Personal Claude Code settings belong in .claude/settings.local.json.
 # Provenance: local section(s) ['ai-hooks-pack templates (packs/ai-hooks-pack)'] + online template(s) none (local extraction only).
